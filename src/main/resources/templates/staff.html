@@ -48,8 +48,16 @@
                     </a>
                 </li>
                 <li>
+                    <a class="sidebar-link" onclick="switchTab('tab-patient-schedules', this); if(typeof loadStaffPatientSchedulesBoard==='function') loadStaffPatientSchedulesBoard();">
+                        <div class="sidebar-link-content">
+                            <i class="fa-solid fa-hospital-user"></i>
+                            <span>Lịch đặt ca theo bệnh nhân</span>
+                        </div>
+                    </a>
+                </li>
+                <li>
                     <!-- TÍNH NĂNG: Danh sách Điều Dưỡng & Xem lịch trực -->
-                    <a class="sidebar-link" onclick="switchTab('tab-nurse-schedules', this); renderStaffNurseTable();">
+                    <a class="sidebar-link" onclick="switchTab('tab-nurse-schedules', this); if(typeof initStaffNurseTab==='function') initStaffNurseTab(); else renderStaffNurseTable();">
                         <div class="sidebar-link-content">
                             <i class="fa-solid fa-user-nurse"></i>
                             <span>Danh sách Điều dưỡng & Lịch trực</span>
@@ -449,21 +457,135 @@
                 </div>
             </div>
 
+            <!-- ================= TAB: QUAN SÁT & ĐIỀU PHỐI LỊCH HẸN THEO TỪNG BỆNH NHÂN ================= -->
+            <div id="tab-patient-schedules" class="tab-pane">
+                <!-- VIEW 1: TOÀN MÀN HÌNH DANH SÁCH BỆNH NHÂN ĐẶT CA -->
+                <div id="staffPatientListView" class="panel-card" style="box-shadow: 0 4px 16px rgba(15,23,42,0.05); border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden;">
+                    <div style="padding: 20px 24px; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; background: #fff;">
+                        <div>
+                            <h3 style="margin: 0 0 4px 0; font-size: 17px; font-weight: 800; color: #0f172a; display: flex; align-items: center; gap: 8px;">
+                                <i class="fa-solid fa-users-viewfinder" style="color: #0284c7;"></i> Hồ Sơ Bệnh Nhân Đặt Ca
+                            </h3>
+                            <div style="font-size: 13px; color: #64748b;">Nhấn vào hồ sơ bệnh nhân để xem lộ trình ca trực toàn màn hình và phân công điều dưỡng</div>
+                        </div>
+                        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                            <div class="search-input-box" style="width: 280px;">
+                                <i class="fa-solid fa-magnifying-glass"></i>
+                                <input type="text" id="staffPatientBoardSearch" placeholder="Tìm tên bệnh nhân, mã #BK, SĐT..." oninput="renderStaffPatientBoardList()">
+                            </div>
+                            <div style="display: flex; gap: 6px;">
+                                <button type="button" id="spbFilterAll" onclick="setStaffPatientBoardFilter('all')" style="padding:8px 16px; border-radius:8px; border:1px solid #0284c7; background:#0284c7; color:#fff; font-size:12px; font-weight:700; cursor:pointer; transition:all 0.15s;">Tất cả</button>
+                                <button type="button" id="spbFilterNeed" onclick="setStaffPatientBoardFilter('unassigned')" style="padding:8px 16px; border-radius:8px; border:1px solid #e2e8f0; background:#f8fafc; color:#475569; font-size:12px; font-weight:700; cursor:pointer; transition:all 0.15s;">Cần gán Y tá</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div id="staffPatientBoardListContainer" style="padding: 20px 24px; display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; background: #f8fafc;">
+                        <div style="text-align:center; padding: 40px 10px; color: #64748b; font-size: 13px; grid-column: 1 / -1;">Đang tải danh sách bệnh nhân...</div>
+                    </div>
+                </div>
+
+                <!-- VIEW 2: TOÀN MÀN HÌNH CHI TIẾT & TIMELINE LỘ TRÌNH BỆNH NHÂN -->
+                <div id="staffPatientDetailView" style="display: none;">
+                    <div style="margin-bottom: 14px;">
+                        <button type="button" onclick="backToStaffPatientList()" style="background: #fff; border: 1.5px solid #cbd5e1; color: #334155; padding: 9px 20px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); transition: all 0.2s;">
+                            <i class="fa-solid fa-arrow-left"></i> Quay lại danh sách bệnh nhân
+                        </button>
+                    </div>
+                    <div class="panel-card" id="staffPatientScheduleDetailCard" style="box-shadow: 0 4px 16px rgba(15,23,42,0.05); border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden; background: #fff;">
+                    </div>
+                </div>
+            </div>
+
             <!-- ================= TAB: DANH SÁCH ĐIỀU DƯỠNG & THEO DÕI CA TRỰC ================= -->
             <div id="tab-nurse-schedules" class="tab-pane">
-                <!-- KHỐI 1: BẢNG DANH SÁCH ĐIỀU DƯỠNG TOÀN HỆ THỐNG (ĐỒNG BỘ ĐÁNH GIÁ SAO & HỒ SƠ) -->
-                <div class="panel-card" style="margin-bottom: 24px;">
-                    <div class="panel-header">
-                        <div class="panel-title-box">
-                            <h3><i class="fa-solid fa-user-nurse" style="color: var(--primary);"></i> Danh Sách Điều Dưỡng & Đánh Giá Chất Lượng Phục Vụ</h3>
-                            <p>Tổng hợp hồ sơ năng lực điều dưỡng, điểm đánh giá sao trung bình từ khách hàng và trạng thái ca trực thực tế</p>
+                <!-- SUBTABS BAR: DANH SACH NHAN SU vs LICH Y TA SAN SANG TUAN -->
+                <div class="staff-nurse-subtabs-bar" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; background: #fff; padding: 12px 20px; border-radius: 14px; border: 1px solid #e2e8f0; box-shadow: 0 2px 10px rgba(15,23,42,0.04); flex-wrap: wrap; gap: 12px;">
+                    <div style="display: flex; align-items: center; gap: 12px;">
+                        <span style="font-size: 13.5px; font-weight: 800; color: #1e293b;">
+                            <i class="fa-solid fa-user-nurse" style="color: #0284c7; margin-right: 6px;"></i>Chế độ xem nhân sự:
+                        </span>
+                        <div class="nurse-view-mode-pill-group" style="display: inline-flex; background: #f1f5f9; padding: 4px; border-radius: 10px; border: 1px solid #e2e8f0;">
+                            <button type="button" id="btnStaffNurseSubtabRoster" onclick="switchStaffNurseSubtab('roster')" class="nurse-view-mode-btn active" style="padding: 7px 16px; border-radius: 8px; border: none; font-size: 12.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; background: #0284c7; color: #fff; box-shadow: 0 2px 6px rgba(2,132,199,0.25); transition: all 0.2s;">
+                                <i class="fa-solid fa-table-cells"></i> Lịch Y tá Sẵn Sàng (T2 - CN)
+                            </button>
+                            <button type="button" id="btnStaffNurseSubtabList" onclick="switchStaffNurseSubtab('list')" class="nurse-view-mode-btn" style="padding: 7px 16px; border-radius: 8px; border: none; font-size: 12.5px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; background: transparent; color: #475569; transition: all 0.2s;">
+                                <i class="fa-solid fa-id-card"></i> Danh sách nhân sự
+                            </button>
                         </div>
-                        <div class="panel-actions" style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap;">
-                            <div class="search-input-box" style="min-width: 280px;">
+                    </div>
+
+                    <!-- DIEU HUONG TUAN TRONG MA TRAN ROSTER -->
+                    <div id="staffRosterWeekNav" style="display: flex; align-items: center; gap: 8px;">
+                        <button type="button" class="btn-cal-nav" onclick="navigateStaffRosterWeek(-1)" title="Tuần trước" style="padding: 6px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; font-weight: 700; color: #334155;">
+                            <i class="fa-solid fa-chevron-left"></i>
+                        </button>
+                        <span id="staffRosterWeekRangeText" style="font-size: 13.5px; font-weight: 800; color: #0284c7; min-width: 175px; text-align: center;">
+                            Đang tải tuần...
+                        </span>
+                        <button type="button" class="btn-cal-nav" onclick="navigateStaffRosterWeek(1)" title="Tuần sau" style="padding: 6px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #fff; cursor: pointer; font-weight: 700; color: #334155;">
+                            <i class="fa-solid fa-chevron-right"></i>
+                        </button>
+                        <button type="button" class="btn-cal-nav" onclick="resetStaffRosterToThisWeek()" title="Quay lại tuần này" style="padding: 6px 14px; border-radius: 8px; border: 1px solid #0284c7; background: #e0f2fe; color: #0284c7; cursor: pointer; font-weight: 700; font-size: 12px;">
+                            <i class="fa-solid fa-rotate-right"></i> Tuần này
+                        </button>
+                    </div>
+
+                    <!-- CHU THICH -->
+                    <div style="display: flex; align-items: center; gap: 14px; font-size: 12px; font-weight: 700;">
+                        <span style="display: inline-flex; align-items: center; gap: 6px; color: #15803d;">
+                            <span style="width: 10px; height: 10px; border-radius: 50%; background: #22c55e;"></span> Y tá Sẵn sàng (Rảnh)
+                        </span>
+                        <span style="display: inline-flex; align-items: center; gap: 6px; color: #0284c7;">
+                            <i class="fa-solid fa-hand-holding-hand"></i> Staff có quyền gán / gỡ
+                        </span>
+                    </div>
+                </div>
+
+                <!-- 1. VIEW MA TRAN: LICH Y TA SAN SANG TUAN (MAC DINH) -->
+                <div id="staffNurseRosterViewContainer" style="display: block;">
+                    <div class="panel-card" style="box-shadow: 0 4px 20px rgba(15,23,42,0.06); border-radius: 16px; border: 1px solid #e2e8f0; overflow: hidden; margin-bottom: 24px;">
+                        <div class="table-responsive" style="overflow-x: auto;">
+                            <table class="data-table nurse-compact-table" style="width: 100%; border-collapse: separate; border-spacing: 0;">
+                                <thead>
+                                    <tr id="staffRosterHeadRow" style="background: #f8fafc; border-bottom: 2px solid #e2e8f0;">
+                                        <!-- Rendered dynamically -->
+                                    </tr>
+                                </thead>
+                                <tbody id="staffRosterBody">
+                                    <tr><td colspan="8" style="text-align: center; padding: 36px; color: #64748b;"><i class="fa-solid fa-spinner fa-spin"></i> Đang tải bảng lịch sẵn sàng tuần...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2. VIEW DANH SACH: BANG DANH SACH NHAN SU HIEN TAI -->
+                <div id="staffNurseListViewContainer" style="display: none;">
+                    <!-- KHỐI 1: BẢNG DANH SÁCH ĐIỀU DƯỠNG TOÀN HỆ THỐNG (ĐỒNG BỘ ĐÁNH GIÁ SAO & HỒ SƠ) -->
+                <div class="panel-card" style="margin-bottom: 24px;">
+                    <div class="panel-header" style="padding: 10px 16px; background: #f8fafc; border-bottom: 1.5px solid #e2e8f0; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+                        <!-- BO LOC TRANG THAI CA TRUC -->
+                        <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+                            <button type="button" class="btn-nurse-status-filter active" onclick="filterNurseTableStatus('ALL', this)" style="padding: 6px 14px; border-radius: 8px; font-size: 12.5px; font-weight: 700; border: 1.5px solid #0284c7; background: #0284c7; color: #fff; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 5px;">
+                                <i class="fa-solid fa-list-check"></i> Tất cả (<span id="countNurseAll">7</span>)
+                            </button>
+                            <button type="button" class="btn-nurse-status-filter" onclick="filterNurseTableStatus('AVAILABLE', this)" style="padding: 6px 14px; border-radius: 8px; font-size: 12.5px; font-weight: 700; border: 1.5px solid #cbd5e1; background: #fff; color: #475569; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 5px;">
+                                <i class="fa-solid fa-circle-check" style="color: #10b981;"></i> Sẵn sàng (<span id="countNurseAvail">4</span>)
+                            </button>
+                            <button type="button" class="btn-nurse-status-filter" onclick="filterNurseTableStatus('BUSY', this)" style="padding: 6px 14px; border-radius: 8px; font-size: 12.5px; font-weight: 700; border: 1.5px solid #cbd5e1; background: #fff; color: #475569; cursor: pointer; transition: all 0.2s; display: inline-flex; align-items: center; gap: 5px;">
+                                <i class="fa-solid fa-clock" style="color: #f59e0b;"></i> Đang có ca (<span id="countNurseBusy">3</span>)
+                            </button>
+                        </div>
+
+                        <!-- O TIM KIEM & BADGE -->
+                        <div style="display: flex; gap: 10px; align-items: center; flex: 1; justify-content: flex-end; min-width: 280px; max-width: 520px;">
+                            <div class="search-input-box" style="flex: 1; min-width: 220px;">
                                 <i class="fa-solid fa-magnifying-glass"></i>
-                                <input type="text" id="nurseTableSearchInput" placeholder="Tìm tên (vd: Minh, Mai...), mã ID, quận..." oninput="handleNurseTableSearch(this.value)">
+                                <input type="text" id="nurseTableSearchInput" placeholder="Tìm tên (Minh, Mai...), mã ID, chuyên môn, quận..." oninput="handleNurseTableSearch(this.value)">
                             </div>
-                            <span class="badge-status badge-completed"><i class="fa-solid fa-users"></i> 7 Điều dưỡng sẵn sàng</span>
+                            <span id="nurseReadyBadge" class="badge-status badge-completed" style="white-space: nowrap; font-weight: 700; padding: 6px 14px; font-size: 12px; border-radius: 9999px;">
+                                <i class="fa-solid fa-user-nurse"></i> <span id="nurseCountDisplay">7</span> Điều dưỡng
+                            </span>
                         </div>
                     </div>
                     <div class="panel-body" style="padding: 0;">
@@ -617,6 +739,7 @@
                         </div>
                     </div>
                 </div>
+            </div>
             </div>
 
             <!-- ================= TAB MỚI: THẨM ĐỊNH & DUYỆT BẰNG CẤP ĐIỀU DƯỠNG ================= -->
@@ -857,13 +980,17 @@
             <!-- ================= TAB 3: QUẢN LÝ KHO THIẾT BỊ ================= -->
             <div id="tab-inventory" class="tab-pane">
                 <div class="panel-card">
-                    <div class="panel-header">
+                    <div class="panel-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
                         <div class="panel-title-box">
                             <h3><i class="fa-solid fa-boxes-stacked" style="color: var(--primary);"></i> Quản Lý Kho Sản Phẩm & Thiết Bị Y Tế</h3>
                             <p>Cập nhật số lượng tồn kho, giá bán, giá thuê và thêm sản phẩm y tế mới</p>
                         </div>
-                        <div class="panel-actions">
-                            <button class="btn-primary" onclick="openAddProductModal()">
+                        <div class="panel-actions" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                            <div class="search-box" style="position: relative; min-width: 260px;">
+                                <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted);"></i>
+                                <input type="text" placeholder="Tìm tên thiết bị, mã SP..." oninput="handleStaffInventorySearch(this.value)" class="form-control" style="padding-left: 36px; border-radius: 8px; height: 38px;">
+                            </div>
+                            <button class="btn-primary" onclick="openAddProductModal()" style="display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;">
                                 <i class="fa-solid fa-plus"></i> Thêm sản phẩm / Thiết bị mới
                             </button>
                         </div>
@@ -873,45 +1000,17 @@
                             <table class="data-table">
                                 <thead>
                                     <tr>
-                                        <th>Mã SP</th>
+                                        <th style="width: 120px;">Mã SP</th>
+                                        <th style="width: 75px; text-align: center;">Hình ảnh</th>
                                         <th>Tên thiết bị / Thuốc</th>
                                         <th>Loại hàng</th>
                                         <th>Đơn giá</th>
                                         <th>Tồn kho</th>
-                                        <th style="text-align: right;">Điều chỉnh</th>
+                                        <th style="text-align: right; width: 100px;">Điều chỉnh</th>
                                     </tr>
                                 </thead>
-                                <tbody>
-                                    <tr id="inv-row-TB-OXY40">
-                                        <td><strong>#TB-OXY40</strong></td>
-                                        <td><strong id="prod-name-TB-OXY40">Bình Oxy Y Tế 40 Lít (Kèm đồng hồ & dây thở)</strong></td>
-                                        <td><span class="badge-status badge-confirmed">Cho thuê</span></td>
-                                        <td><strong id="prod-price-TB-OXY40" style="color: var(--primary);">200.000đ / ngày</strong></td>
-                                        <td><strong id="prod-stock-TB-OXY40">14 bình</strong> sẵn sàng</td>
-                                        <td style="text-align: right;">
-                                            <button class="btn-action-sm btn-outline-sm" onclick="openEditProductModal('TB-OXY40', 'Bình Oxy Y Tế 40 Lít (Kèm đồng hồ & dây thở)', 'Cho thuê', '200.000đ / ngày', '14 bình sẵn sàng')"><i class="fa-solid fa-pen"></i> Sửa</button>
-                                        </td>
-                                    </tr>
-                                    <tr id="inv-row-TB-OXY10">
-                                        <td><strong>#TB-OXY10</strong></td>
-                                        <td><strong id="prod-name-TB-OXY10">Bình Oxy Y Tế Mini 10 Lít Tận Nhà</strong></td>
-                                        <td><span class="badge-status badge-confirmed">Cho thuê</span></td>
-                                        <td><strong id="prod-price-TB-OXY10" style="color: var(--primary);">120.000đ / ngày</strong></td>
-                                        <td><strong id="prod-stock-TB-OXY10">22 bình</strong> sẵn sàng</td>
-                                        <td style="text-align: right;">
-                                            <button class="btn-action-sm btn-outline-sm" onclick="openEditProductModal('TB-OXY10', 'Bình Oxy Y Tế Mini 10 Lít Tận Nhà', 'Cho thuê', '120.000đ / ngày', '22 bình sẵn sàng')"><i class="fa-solid fa-pen"></i> Sửa</button>
-                                        </td>
-                                    </tr>
-                                    <tr id="inv-row-TPCN-XK01">
-                                        <td><strong>#TPCN-XK01</strong></td>
-                                        <td><strong id="prod-name-TPCN-XK01">TPCN Hỗ Trợ Xương Khớp Glucosamine 1500mg</strong></td>
-                                        <td><span class="badge-status badge-completed">Bán lẻ</span></td>
-                                        <td><strong id="prod-price-TPCN-XK01" style="color: var(--primary);">350.000đ / hộp</strong></td>
-                                        <td><strong id="prod-stock-TPCN-XK01">85 hộp</strong></td>
-                                        <td style="text-align: right;">
-                                            <button class="btn-action-sm btn-outline-sm" onclick="openEditProductModal('TPCN-XK01', 'TPCN Hỗ Trợ Xương Khớp Glucosamine 1500mg', 'Bán lẻ', '350.000đ / hộp', '85 hộp')"><i class="fa-solid fa-pen"></i> Sửa</button>
-                                        </td>
-                                    </tr>
+                                <tbody id="staffInventoryTableBody">
+                                    <!-- Rendered dynamically by staff.js from SQL Server -->
                                 </tbody>
                             </table>
                         </div>
@@ -919,114 +1018,50 @@
                 </div>
             </div>
 
-            <!-- ================= TAB 4: MUA, THUÊ THIẾT BỊ ================= -->
-            <div id="tab-equipment-orders" class="tab-pane">
+            <!-- ================= <div id="tab-equipment-orders" class="tab-pane">
                 <div class="panel-card">
-                    <div class="panel-header">
+                    <div class="panel-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
                         <div class="panel-title-box">
-                            <h3><i class="fa-solid fa-cart-flatbed" style="color: var(--primary);"></i> Mua, Thuê Thiết Bị</h3>
-                            <p>Theo dõi các đơn thuê bình oxy, máy y tế & mua thuốc/TPCN và thời hạn thuê thiết bị</p>
+                            <h3><i class="fa-solid fa-cart-flatbed" style="color: var(--primary);"></i> Mua, Thuê Thiết Bị Y Tế</h3>
+                            <p>Theo dõi các đơn thuê bình oxy, máy y tế & mua thuốc/TPCN, hạn thuê và trạng thái giao hàng</p>
                         </div>
+                        <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                            <div class="search-box" style="position: relative; min-width: 280px;">
+                                <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted);"></i>
+                                <input type="text" placeholder="Tìm theo mã đơn, khách hàng, SĐT..." oninput="handleStaffEquipmentSearch(this.value)" class="form-control" style="padding-left: 36px; border-radius: 8px; height: 38px;">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- THANH BỘ LỌC TRẠNG THÁI -->
+                    <div style="padding: 12px 20px; background: #f8fafc; border-bottom: 1px solid #e2e8f0; display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+                        <span style="font-size: 13px; font-weight: 700; color: #475569; margin-right: 4px;"><i class="fa-solid fa-filter"></i> Lọc trạng thái:</span>
+                        <button type="button" class="staff-pill-btn active" onclick="filterStaffEquipmentTab('all', this)">Tất cả</button>
+                        <button type="button" class="staff-pill-btn" onclick="filterStaffEquipmentTab('PENDING', this)"><i class="fa-solid fa-clock"></i> Chờ duyệt xuất kho</button>
+                        <button type="button" class="staff-pill-btn" onclick="filterStaffEquipmentTab('DELIVERING', this)"><i class="fa-solid fa-truck-fast"></i> Đang giao hàng</button>
+                        <button type="button" class="staff-pill-btn" onclick="filterStaffEquipmentTab('ACTIVE_RENT', this)"><i class="fa-solid fa-rotate"></i> Đang thuê sử dụng</button>
+                        <button type="button" class="staff-pill-btn" onclick="filterStaffEquipmentTab('WAITING_RETURN', this)"><i class="fa-solid fa-triangle-exclamation"></i> Khách báo thu hồi</button>
+                        <button type="button" class="staff-pill-btn" onclick="filterStaffEquipmentTab('RETURNED', this)"><i class="fa-solid fa-circle-check"></i> Đã hoàn tất</button>
                     </div>
 
                     <div class="panel-body" style="padding: 0;">
                         <div class="table-responsive">
-                            <table class="data-table">
+                            <table class="data-table equipment-orders-table">
                                 <thead>
                                     <tr>
-                                        <th>Mã đơn</th>
+                                        <th style="width: 110px;">Mã đơn</th>
                                         <th>Khách hàng</th>
                                         <th>Sản phẩm / Thiết bị</th>
                                         <th>Hình thức</th>
                                         <th>Thanh toán / Cọc</th>
                                         <th>Địa chỉ nhận hàng</th>
-                                        <th>Thời hạn thuê (Ngày hết hạn)</th>
+                                        <th>Hạn thuê</th>
+                                        <th style="text-align: center;">Trạng thái</th>
+                                        <th style="text-align: right; width: 140px;">Thao tác</th>
                                     </tr>
                                 </thead>
-                                <tbody>
-                                    <tr id="rental-row-701">
-                                        <td><strong>#TH-1091</strong></td>
-                                        <td>
-                                            <strong>Nguyễn Thị Hương</strong>
-                                            <div style="font-size: 12px; color: var(--text-muted);"><i class="fa-solid fa-phone"></i> 0905 444 333</div>
-                                        </td>
-                                        <td>
-                                            <strong>Bình Oxy 40L (Gói thuê 7 ngày)</strong>
-                                            <div style="font-size: 11.5px; color: #16a34a; font-weight: 700;"><i class="fa-solid fa-check"></i> Đủ tồn kho (Kho còn 14 bình)</div>
-                                        </td>
-                                        <td><span class="badge-status badge-confirmed"><i class="fa-solid fa-clock-rotate-left"></i> Thuê thiết bị</span></td>
-                                        <td><strong style="color: #10b981;">2.000.000đ (Đã cọc)</strong></td>
-                                        <td>42 Nguyễn Văn Linh, Q. Hải Châu</td>
-                                        <td>
-                                            <strong style="color: var(--text-main);">18/10/2026</strong>
-                                            <div style="margin-top: 3px;">
-                                                <span class="badge-status badge-active" style="font-size: 11.5px; font-weight: 700;">
-                                                    <i class="fa-solid fa-clock"></i> Còn hạn (Còn 7 ngày)
-                                                </span>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                    <tr id="rental-row-702">
-                                        <td><strong>#TH-1092</strong></td>
-                                        <td>
-                                            <strong>Phan Bá Trực</strong>
-                                            <div style="font-size: 12px; color: var(--text-muted);"><i class="fa-solid fa-phone"></i> 0978 112 233</div>
-                                        </td>
-                                        <td>
-                                            <strong>Máy Hút Đờm Y Tế Yuwell 7E-A</strong>
-                                            <div style="font-size: 11.5px; color: #16a34a; font-weight: 700;"><i class="fa-solid fa-check"></i> Đủ tồn kho (Kho còn 6 máy)</div>
-                                        </td>
-                                        <td><span class="badge-status badge-confirmed"><i class="fa-solid fa-clock-rotate-left"></i> Thuê thiết bị</span></td>
-                                        <td><strong style="color: #10b981;">1.500.000đ (Đã cọc)</strong></td>
-                                        <td>180 Dũng Sĩ Thanh Khê, Q. Thanh Khê</td>
-                                        <td>
-                                            <strong style="color: #ef4444;">09/10/2026</strong>
-                                            <div style="margin-top: 3px;">
-                                                <span class="badge-status badge-pending" style="font-size: 11.5px; color: #ef4444; font-weight: 700;">
-                                                    <i class="fa-solid fa-triangle-exclamation"></i> Quá hạn (Quá 2 ngày)
-                                                </span>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                    <tr id="rental-row-704">
-                                        <td><strong>#TH-1093</strong></td>
-                                        <td>
-                                            <strong>Lê Đình Tuấn</strong>
-                                            <div style="font-size: 12px; color: var(--text-muted);"><i class="fa-solid fa-phone"></i> 0905 667 889</div>
-                                        </td>
-                                        <td>
-                                            <strong>Máy Tạo Oxy Y Tế Yuwell 5L</strong>
-                                            <div style="font-size: 11.5px; color: #16a34a; font-weight: 700;"><i class="fa-solid fa-check"></i> Đang sử dụng tại nhà</div>
-                                        </td>
-                                        <td><span class="badge-status badge-confirmed"><i class="fa-solid fa-clock-rotate-left"></i> Thuê thiết bị</span></td>
-                                        <td><strong style="color: #10b981;">2.500.000đ (Đã cọc)</strong></td>
-                                        <td>42 Lê Duẩn, Q. Hải Châu</td>
-                                        <td>
-                                            <strong style="color: #d97706;">11/10/2026</strong>
-                                            <div style="margin-top: 3px;">
-                                                <span class="badge-status badge-warning" style="font-size: 11.5px; font-weight: 700;">
-                                                    <i class="fa-solid fa-hourglass-half"></i> Hết hạn hôm nay
-                                                </span>
-                                            </div>
-                                        </td>
-                                    </tr>
-                                    <tr id="rental-row-703">
-                                        <td><strong>#ORD-9921</strong></td>
-                                        <td>
-                                            <strong>Nguyễn Văn An</strong>
-                                            <div style="font-size: 12px; color: var(--text-muted);"><i class="fa-solid fa-phone"></i> 0908 786 168</div>
-                                        </td>
-                                        <td>
-                                            <strong>TPCN Hỗ Trợ Xương Khớp Glucosamine (x1)</strong>
-                                            <div style="font-size: 11.5px; color: #16a34a; font-weight: 700;"><i class="fa-solid fa-check"></i> Đủ tồn kho (Kho còn 85 hộp)</div>
-                                        </td>
-                                        <td><span class="badge-status badge-active"><i class="fa-solid fa-basket-shopping"></i> Mua hàng</span></td>
-                                        <td><strong style="color: var(--primary);">350.000đ (Đã thanh toán)</strong></td>
-                                        <td>Lô 02-B2-05 Hoàng Trung Thông, Q. Liên Chiểu</td>
-                                        <td>
-                                            <span style="color: var(--text-muted); font-size: 12.5px; font-style: italic;">— (Đơn mua đứt)</span>
-                                        </td>
-                                    </tr>
+                                <tbody id="staffEquipmentOrdersTableBody">
+                                    <!-- Rendered dynamically by staff.js from backend -->
                                 </tbody>
                             </table>
                         </div>
@@ -1034,102 +1069,36 @@
                 </div>
             </div>
 
-            <!-- ================= TAB 5: THU HỒI & HOÀN CỌC ================= -->
-            <div id="tab-equipment-return" class="tab-pane">
+            <!-- ================= <div id="tab-equipment-return" class="tab-pane">
                 <div class="panel-card">
-                    <div class="panel-header">
+                    <div class="panel-header" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
                         <div class="panel-title-box">
                             <h3><i class="fa-solid fa-rotate-left" style="color: var(--primary);"></i> Quản Lý Trả Thiết Bị & Hoàn Trả Cọc</h3>
                             <p>Kiểm tra tình trạng thiết bị khi khách trả (nguyên vẹn/hỏng hóc) và giải ngân tiền đặt cọc</p>
                         </div>
+                        <div style="display: flex; align-items: center; gap: 10px;">
+                            <div class="search-box" style="position: relative; min-width: 280px;">
+                                <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted);"></i>
+                                <input type="text" placeholder="Tìm theo mã HĐ, khách hàng, SĐT..." oninput="handleStaffReturnSearch(this.value)" class="form-control" style="padding-left: 36px; border-radius: 8px; height: 38px;">
+                            </div>
+                        </div>
                     </div>
                     <div class="panel-body" style="padding: 0;">
                         <div class="table-responsive">
-                            <table class="data-table">
+                            <table class="data-table equipment-return-table">
                                 <thead>
                                     <tr>
-                                        <th>Mã hợp đồng</th>
+                                        <th style="width: 120px;">Mã hợp đồng</th>
                                         <th>Khách hàng</th>
                                         <th>Thiết bị đang thuê</th>
                                         <th>Thời hạn hợp đồng</th>
                                         <th>Tiền cọc giữ</th>
                                         <th>Lý do & Tình trạng thu hồi</th>
-                                        <th style="text-align: right;">Hành động</th>
+                                        <th style="text-align: right; width: 150px;">Hành động</th>
                                     </tr>
                                 </thead>
-                                <tbody>
-                                    <tr id="return-row-801">
-                                        <td><strong>#HD-RENT-55</strong></td>
-                                        <td>
-                                            <strong>Lê Đình Tuấn</strong>
-                                            <div style="font-size: 12px; color: var(--text-muted);">0905 667 889</div>
-                                        </td>
-                                        <td>Bình Oxy 40L + Đồng hồ thở</td>
-                                        <td>
-                                            <div><strong>20/10/2026</strong></div>
-                                            <small style="color: #0284c7; font-weight: 700;"><i class="fa-solid fa-info-circle"></i> Còn 9 ngày hạn thuê</small>
-                                        </td>
-                                        <td><strong style="color: #10b981;">2.000.000đ</strong></td>
-                                        <td>
-                                            <span class="badge-status badge-active" style="background: #e0f2fe; color: #0369a1; font-weight: 700;">
-                                                <i class="fa-solid fa-forward-step"></i> Khách yêu cầu trả sớm (Chưa hết hạn)
-                                            </span>
-                                            <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 3px;">Khách chủ động báo trả trước hạn do người nhà đã khỏe</div>
-                                        </td>
-                                        <td style="text-align: right;">
-                                            <button class="btn-action-sm btn-primary-sm btn-process-return" onclick="openReturnModal('801', 'Lê Đình Tuấn', 'Bình Oxy 40L + Đồng hồ', '2.000.000đ')">
-                                                <i class="fa-solid fa-clipboard-check"></i> Nghiệm thu & Hoàn cọc
-                                            </button>
-                                        </td>
-                                    </tr>
-                                    <tr id="return-row-803">
-                                        <td><strong>#HD-RENT-57</strong></td>
-                                        <td>
-                                            <strong>Trần Quốc Toàn</strong>
-                                            <div style="font-size: 12px; color: var(--text-muted);">0905 332 114</div>
-                                        </td>
-                                        <td>Giường Y Tế Nâng Hạ Lucass</td>
-                                        <td>
-                                            <div><strong style="color: #d97706;">11/10/2026</strong></div>
-                                            <small style="color: #d97706; font-weight: 700;"><i class="fa-solid fa-hourglass-half"></i> Hết hạn hôm nay</small>
-                                        </td>
-                                        <td><strong style="color: #10b981;">3.000.000đ</strong></td>
-                                        <td>
-                                            <span class="badge-status badge-warning" style="font-weight: 700;">
-                                                <i class="fa-solid fa-hourglass-end"></i> Đến hạn thu hồi (Hết hạn HĐ)
-                                            </span>
-                                            <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 3px;">Hết hạn gói thuê 30 ngày theo lịch</div>
-                                        </td>
-                                        <td style="text-align: right;">
-                                            <button class="btn-action-sm btn-primary-sm btn-process-return" onclick="openReturnModal('803', 'Trần Quốc Toàn', 'Giường Y Tế Lucass', '3.000.000đ')">
-                                                <i class="fa-solid fa-clipboard-check"></i> Nghiệm thu & Hoàn cọc
-                                            </button>
-                                        </td>
-                                    </tr>
-                                    <tr id="return-row-802">
-                                        <td><strong>#HD-RENT-56</strong></td>
-                                        <td>
-                                            <strong>Bùi Quang Huy</strong>
-                                            <div style="font-size: 12px; color: var(--text-muted);">0935 124 578</div>
-                                        </td>
-                                        <td>Máy Tạo Oxy 5 Lít Philips</td>
-                                        <td>
-                                            <div><strong style="color: #ef4444;">09/10/2026</strong></div>
-                                            <small style="color: #ef4444; font-weight: 700;"><i class="fa-solid fa-triangle-exclamation"></i> Quá hạn 2 ngày</small>
-                                        </td>
-                                        <td><strong style="color: #10b981;">3.500.000đ</strong></td>
-                                        <td>
-                                            <span class="badge-status badge-pending" style="color: #ef4444; font-weight: 700;">
-                                                <i class="fa-solid fa-triangle-exclamation"></i> Quá hạn hợp đồng (Đã nhận lại tại kho)
-                                            </span>
-                                            <div style="font-size: 11.5px; color: var(--text-muted); margin-top: 3px;">KTV đã nhận máy về kho, chờ kiểm tra để hoàn cọc</div>
-                                        </td>
-                                        <td style="text-align: right;">
-                                            <button class="btn-action-sm btn-primary-sm btn-process-return" onclick="openReturnModal('802', 'Bùi Quang Huy', 'Máy Tạo Oxy 5L Philips', '3.500.000đ')">
-                                                <i class="fa-solid fa-clipboard-check"></i> Nghiệm thu & Hoàn cọc
-                                            </button>
-                                        </td>
-                                    </tr>
+                                <tbody id="staffEquipmentReturnTableBody">
+                                    <!-- Rendered dynamically by staff.js -->
                                 </tbody>
                             </table>
                         </div>
@@ -1137,59 +1106,7 @@
                 </div>
             </div>
 
-            <!-- ================= TAB 6: MÃ GIẢM GIÁ ================= -->
-            <div id="tab-discounts" class="tab-pane">
-                <div class="panel-card">
-                    <div class="panel-header">
-                        <div class="panel-title-box">
-                            <h3><i class="fa-solid fa-tags" style="color: var(--primary);"></i> Quản Lý Mã Giảm Giá & Khuyến Mãi</h3>
-                            <p>Tạo chương trình ưu đãi cho các sản phẩm thực phẩm chức năng, thiết bị y khoa hoặc gói chăm sóc</p>
-                        </div>
-                        <div class="panel-actions">
-                            <button class="btn-primary" onclick="openAddDiscountModal()">
-                                <i class="fa-solid fa-plus"></i> Tạo mã giảm giá mới
-                            </button>
-                        </div>
-                    </div>
-                    <div class="panel-body" style="padding: 0;">
-                        <div class="table-responsive">
-                            <table class="data-table">
-                                <thead>
-                                    <tr>
-                                        <th>Mã Voucher</th>
-                                        <th>Mức giảm</th>
-                                        <th>Áp dụng cho</th>
-                                        <th>Thời hạn</th>
-                                        <th>Lượt sử dụng</th>
-                                        <th>Trạng thái</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <tr>
-                                        <td><strong style="color: var(--primary); font-size: 15px;">BBCAREHEALTH</strong></td>
-                                        <td><strong style="color: #ef4444;">-15%</strong></td>
-                                        <td>Tất cả Thực phẩm chức năng xương khớp & Vitamin</td>
-                                        <td>30/09/2026</td>
-                                        <td><strong>42 / 100</strong></td>
-                                        <td><span class="badge-status badge-active">Đang áp dụng</span></td>
-                                    </tr>
-                                    <tr>
-                                        <td><strong style="color: var(--primary); font-size: 15px;">THUEOXY10</strong></td>
-                                        <td><strong style="color: #ef4444;">-10%</strong></td>
-                                        <td>Thuê bình Oxy từ 5 ngày trở lên</td>
-                                        <td>15/10/2026</td>
-                                        <td><strong>18 / 50</strong></td>
-                                        <td><span class="badge-status badge-active">Đang áp dụng</span></td>
-                                    </tr>
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- ================= TAB 7: PHẢN HỒI & KHIẾU NẠI ================= -->
-            <div id="tab-feedback" class="tab-pane">
+            <!-- ================= <div id="tab-feedback" class="tab-pane">
                 <div class="panel-card">
                     <div class="panel-header">
                         <div class="panel-title-box">
@@ -1704,7 +1621,38 @@
 </div>
 
 <script src="/js/user/data.js"></script>
-<script src="/js/portal.js"></script>
-<script src="/js/staff/staff.js"></script>
+<script th:src="@{/js/portal.js(v=${v})}" src="/js/portal.js?v=20261102v3"></script>
+<script th:src="@{/js/staff/staff.js(v=${v})}" src="/js/staff/staff.js?v=20261102v3"></script>
+
+<!-- MODAL GÁN ĐIỀU DƯỠNG VÀO KHUNG GIỜ SẴN SÀNG (DÀNH CHO STAFF) -->
+<!-- MODAL ĐIỀU PHỐI & GÁN Y TÁ VÀO KHUNG GIỜ SẴN SÀNG (DÀNH CHO STAFF) -->
+<div id="modalStaffAssignNurseToSlot" class="portal-modal">
+    <div class="modal-content-card" style="max-width: 580px;">
+        <div class="modal-header-bar">
+            <div>
+                <h3 id="staffAssignModalTitle" style="margin: 0; font-size: 16px; font-weight: 800; color: #0f172a;">
+                    <i class="fa-solid fa-calendar-check" style="color: var(--primary, #0284c7); margin-right: 6px;"></i>
+                    Điều Phối Danh Sách Y Tá Trong Ca
+                </h3>
+                <p id="staffAssignModalSub" style="margin: 3px 0 0 0; font-size: 11.5px; color: #64748b;">
+                    Quản lý danh sách y tá sẵn sàng & hỗ trợ gán ca trực
+                </p>
+            </div>
+            <button class="modal-close-btn" onclick="closeModal('modalStaffAssignNurseToSlot')">✕</button>
+        </div>
+        <div class="modal-body-scroll" style="max-height: 480px; padding: 16px 20px;">
+            <div id="staffAssignNurseListOptions" style="display: flex; flex-direction: column; gap: 10px;">
+                <!-- Rendered dynamically by portal.js -->
+            </div>
+        </div>
+        <div class="modal-footer-bar" style="padding: 12px 20px; border-top: 1px solid #f1f5f9; display: flex; justify-content: space-between; align-items: center; background: #f8fafc;">
+            <span style="font-size: 11.5px; color: #64748b; font-weight: 600;">
+                <i class="fa-solid fa-arrows-rotate" style="color: #0284c7;"></i> Tự động đồng bộ với Cổng Điều Dưỡng
+            </span>
+            <button type="button" class="btn-secondary" onclick="closeModal('modalStaffAssignNurseToSlot')">Đóng</button>
+        </div>
+    </div>
+</div>
+
 </body>
 </html>
