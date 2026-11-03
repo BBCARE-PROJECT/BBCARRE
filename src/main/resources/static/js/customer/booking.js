@@ -2589,18 +2589,6 @@ function renderStep(){
         </div>
       </div>
 
-      <!-- ĐỊA CHỈ & SĐT CHĂM SÓC TẬN NHÀ -->
-      <div style="display:flex!important;flex-direction:row!important;gap:14px!important;align-items:flex-end!important;flex-wrap:wrap!important;">
-        <div style="flex:2;min-width:240px;">
-          <label class="wz-label-compact" style="display:inline-flex;align-items:center;gap:5px;margin-bottom:5px;font-size:13.5px;font-weight:700;color:#334155;"><i class="fa-solid fa-location-dot" style="color:var(--primary-blue);"></i> Địa chỉ đến trực (Số nhà, đường, Quận):</label>
-          <input type="text" id="wzAddr" class="wz-input-compact" style="height:40px!important;padding:7px 12px!important;font-size:13.5px!important;border-radius:10px!important;" placeholder="Ví dụ: 120 Nguyễn Lương Bằng, Q. Liên Chiểu, Đà Nẵng" value="${escapeHtml(B.addr || '')}" oninput="B.addr=this.value" onblur="B.addr=this.value.trim()">
-        </div>
-        <div style="flex:1;min-width:140px;">
-          <label class="wz-label-compact" style="display:inline-flex;align-items:center;gap:5px;margin-bottom:5px;font-size:13.5px;font-weight:700;color:#334155;"><i class="fa-solid fa-phone" style="color:var(--primary-blue);"></i> SĐT liên hệ:</label>
-          <input type="text" id="wzPhone" class="wz-input-compact" style="height:40px!important;padding:7px 12px!important;font-size:13.5px!important;border-radius:10px!important;" placeholder="Ví dụ: 0912 345 678" value="${escapeHtml(B.phone || '')}" oninput="B.phone=this.value.trim()">
-        </div>
-      </div>
-
       <!-- TÌNH TRẠNG VẬN ĐỘNG -->
       <div style="width:100%!important;display:block!important;">
         <label class="wz-label-compact" style="display:inline-flex;align-items:center;gap:5px;margin-bottom:5px!important;font-size:13.5px;font-weight:700;color:#334155;"><i class="fa-solid fa-person-walking" style="color:var(--primary-blue);"></i> Tình trạng vận động:</label>
