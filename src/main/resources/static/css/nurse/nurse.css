@@ -3,7 +3,6 @@
    Dành cho dự án Spring Boot + Thymeleaf
    ========================================================================== */
 
-@import url('../portal.css');
 
 /* Tùy biến phong cách riêng cho Điều Dưỡng (Tone màu Xanh Ngọc Y Tế & Trắng) */
 .role-badge-nurse {
@@ -19,4 +18,1884 @@
 .vital-metric-card:hover {
     transform: translateY(-2px);
     box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08);
+}
+
+/* ==========================================================================
+   LỊCH ĐIỀU HƯỚNG CA TRỰC THEO NGÀY (NURSE CALENDAR NAVIGATION STRIP)
+   ========================================================================== */
+.nurse-calendar-nav-wrapper {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 16px 20px;
+    margin-bottom: 22px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+}
+
+.nurse-cal-top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.nurse-cal-date-label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.nurse-cal-date-label h4 {
+    margin: 0;
+    font-size: 16.5px;
+    font-weight: 800;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.nurse-cal-nav-btns {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.btn-cal-nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 9px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-cal-nav:hover {
+    background: #f8fafc;
+    border-color: #94a3b8;
+    color: #0f172a;
+    transform: translateY(-1px);
+}
+
+.btn-cal-today {
+    background: #ecfdf5;
+    border-color: #a7f3d0;
+    color: #047857;
+    font-weight: 800;
+}
+
+.btn-cal-today:hover {
+    background: #d1fae5;
+    border-color: #6ee7b7;
+}
+
+.nurse-cal-picker-input {
+    padding: 6px 12px;
+    border-radius: 9px;
+    border: 1px solid #cbd5e1;
+    font-size: 13px;
+    font-weight: 600;
+    color: #1e293b;
+    outline: none;
+    cursor: pointer;
+    background: #f8fafc;
+    font-family: inherit;
+    transition: all 0.2s ease;
+}
+
+.nurse-cal-picker-input:hover,
+.nurse-cal-picker-input:focus {
+    border-color: var(--primary, #059669);
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.12);
+}
+
+.nurse-week-strip {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 10px;
+}
+
+@media (max-width: 900px) {
+    .nurse-week-strip {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
+@media (max-width: 600px) {
+    .nurse-week-strip {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+.nurse-day-pill {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px 6px;
+    border-radius: 12px;
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    user-select: none;
+    text-align: center;
+}
+
+.nurse-day-pill:hover {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+    transform: translateY(-2px);
+}
+
+.nurse-day-pill.active {
+    background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+    border-color: #047857;
+    color: #ffffff;
+    box-shadow: 0 6px 16px rgba(5, 150, 105, 0.25);
+    transform: translateY(-2px);
+}
+
+.nurse-day-pill .day-name {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #64748b;
+    letter-spacing: 0.3px;
+}
+
+.nurse-day-pill.active .day-name {
+    color: #e6fffa;
+}
+
+.nurse-day-pill .day-number {
+    font-size: 19px;
+    font-weight: 800;
+    margin: 3px 0;
+    color: #0f172a;
+}
+
+.nurse-day-pill.active .day-number {
+    color: #ffffff;
+}
+
+.nurse-day-pill .day-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 10px;
+    background: #e2e8f0;
+    color: #475569;
+    white-space: nowrap;
+}
+
+.nurse-day-pill.has-shift .day-badge {
+    background: #dbeafe;
+    color: #1e40af;
+}
+
+.nurse-day-pill.active .day-badge {
+    background: rgba(255, 255, 255, 0.28);
+    color: #ffffff;
+}
+
+.nurse-day-pill.completed-shift .day-badge {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.nurse-day-pill.active.completed-shift .day-badge {
+    background: rgba(255, 255, 255, 0.32);
+    color: #ffffff;
+}
+
+
+/* ==========================================================================
+   THIẾT KẾ CARD CA TRỰC ĐẲNG CẤP (MODERN 2-COLUMN HEALTHCARE UI)
+   ========================================================================== */
+.n-subtabs-wrap {
+    display: flex;
+    gap: 8px;
+    margin: 16px 24px 0;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #f1f5f9;
+}
+.n-subtab-btn {
+    padding: 8px 18px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 13px;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    color: #475569;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.2s ease;
+}
+.n-subtab-btn:hover {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+    color: #0f172a;
+}
+.n-subtab-btn.active {
+    background: #0284c7 !important;
+    color: #ffffff !important;
+    border-color: #0284c7 !important;
+    box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25) !important;
+}
+.n-subtab-count {
+    background: rgba(15, 23, 42, 0.08);
+    padding: 2px 8px;
+    border-radius: 9999px;
+    font-size: 11.5px;
+    font-weight: 800;
+}
+.n-subtab-btn.active .n-subtab-count {
+    background: rgba(255, 255, 255, 0.25);
+    color: #ffffff;
+}
+
+.n-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 16px 18px;
+    margin-bottom: 14px;
+    box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.04);
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+}
+.n-card:hover {
+    border-color: #bae6fd;
+    box-shadow: 0 8px 24px -4px rgba(2, 132, 199, 0.09);
+}
+.n-card.longest-waiting {
+    border-left: 4px solid #0284c7;
+}
+
+/* Bố cục 2 cột chính trong thẻ ca trực */
+.n-card-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 18px;
+    align-items: stretch;
+}
+
+@media (max-width: 960px) {
+    .n-card-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+}
+
+/* CỘT TRÁI: HỒ SƠ BỆNH NHÂN & CA KHÁM */
+.n-col-info {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    padding-right: 6px;
+}
+.n-top-badges {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.n-code-badge {
+    font-size: 13.5px;
+    font-weight: 900;
+    color: #0284c7;
+    background: #f0f9ff;
+    padding: 3px 9px;
+    border-radius: 8px;
+    border: 1px solid #bae6fd;
+    letter-spacing: -0.01em;
+}
+.n-time-tag {
+    font-size: 11.5px;
+    color: #64748b;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.n-status-pill-wait {
+    font-size: 11px;
+    font-weight: 700;
+    color: #b45309;
+    background: #fef3c7;
+    border: 1px solid #fde68a;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.n-patient-title-row {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin-top: 2px;
+}
+.n-patient-name {
+    font-size: 15.5px;
+    font-weight: 800;
+    color: #0f172a;
+}
+.n-patient-addr {
+    font-size: 12.5px;
+    color: #475569;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 3px;
+}
+
+.n-service-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    color: #0369a1;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 6px;
+}
+.n-reason-pill {
+    font-size: 11.5px;
+    color: #b45309;
+    background: #fffbeb;
+    border: 1px solid #fef3c7;
+    padding: 3px 9px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.n-contact-strip {
+    font-size: 12px;
+    color: #475569;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-top: 6px;
+    border-top: 1px dashed #f1f5f9;
+}
+.n-contact-strip a {
+    color: #0284c7;
+    font-weight: 700;
+    text-decoration: none;
+}
+.n-contact-strip a:hover {
+    text-decoration: underline;
+}
+
+/* CỘT PHẢI: DUYỆT LỊCH TRỰC & THAO TÁC (TINH GỌN, SANG TRỌNG) */
+.n-col-action {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+}
+.n-sched-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: #0369a1;
+    font-weight: 700;
+}
+.n-btn-restore {
+    background: transparent;
+    border: none;
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 5px;
+    border-radius: 4px;
+    transition: all 0.15s ease;
+}
+.n-btn-restore:hover {
+    background: #e2e8f0;
+    color: #0f172a;
+}
+
+.n-days-container {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+.n-day-item {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 4px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    transition: all 0.15s ease;
+}
+.n-day-item.checked {
+    border-color: #38bdf8;
+    background: #f0f9ff;
+}
+.n-day-item input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    accent-color: #0284c7;
+    cursor: pointer;
+}
+.n-day-item .n-day-name {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #0f172a;
+    min-width: 75px;
+}
+.n-day-item .n-day-date {
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    padding: 2px 4px;
+    font-size: 11.5px;
+    color: #0f172a;
+    font-weight: 600;
+    background: #fff;
+}
+.n-day-item .n-day-slot {
+    flex: 1;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    padding: 2px 4px;
+    font-size: 11.5px;
+    color: #0f172a;
+    font-weight: 600;
+    background: #fff;
+}
+.n-btn-del-day {
+    background: #fee2e2;
+    border: none;
+    color: #dc2626;
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+}
+.n-btn-del-day:hover {
+    background: #fca5a5;
+    color: #991b1b;
+}
+
+.n-action-bottom-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin-top: 2px;
+}
+.n-note-input {
+    flex: 1;
+    padding: 6px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 11.5px;
+    color: #0f172a;
+    outline: none;
+    background: #ffffff;
+    transition: all 0.2s ease;
+}
+.n-note-input:focus {
+    border-color: #0284c7;
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.1);
+}
+.n-btn-confirm-main {
+    background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+    color: #ffffff;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(2, 132, 199, 0.2);
+    transition: all 0.2s ease;
+}
+.n-btn-confirm-main:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(2, 132, 199, 0.3);
+}
+
+.n-btn-chat-alt {
+    background: #ffffff;
+    color: #0284c7;
+    border: 1px solid #bae6fd;
+    padding: 5px 9px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+    transition: all 0.2s ease;
+}
+.n-btn-chat-alt:hover {
+    background: #f0f9ff;
+    border-color: #0284c7;
+}
+
+.n-sub-tools {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #64748b;
+    padding-top: 2px;
+}
+.n-btn-add-mini {
+    background: transparent;
+    border: none;
+    color: #0284c7;
+    font-weight: 700;
+    font-size: 11px;
+    cursor: pointer;
+    padding: 0;
+}
+.n-btn-add-mini:hover {
+    text-decoration: underline;
+}
+
+
+/* ==========================================================================
+   CA TRỰC ĐANG THỰC HIỆN - THIẾT KẾ ĐẲNG CẤP, TINH GỌN (MODERN HERO CARD)
+   ========================================================================== */
+.nurse-calendar-nav-wrapper {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+}
+.nurse-cal-top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #f1f5f9;
+}
+.nurse-cal-date-label h4 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 800;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.nurse-day-pill {
+    padding: 8px 4px;
+    border-radius: 10px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-align: center;
+}
+.nurse-day-pill:hover {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+    transform: translateY(-1px);
+}
+.nurse-day-pill.active {
+    background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%) !important;
+    border-color: #0284c7 !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25) !important;
+    transform: translateY(-1px);
+}
+.nurse-day-pill.active .day-name {
+    color: #e0f2fe !important;
+}
+.nurse-day-pill.active .day-number {
+    color: #ffffff !important;
+}
+.nurse-day-pill.active .day-badge {
+    background: rgba(255, 255, 255, 0.25) !important;
+    color: #ffffff !important;
+}
+
+.modern-active-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 16px !important;
+    padding: 18px 20px !important;
+    box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05) !important;
+    margin-bottom: 18px;
+}
+.shift-hero-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #f1f5f9;
+}
+.patient-profile-large {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+.patient-avatar-modern {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: #f0f9ff;
+    border: 1.5px solid #bae6fd;
+    color: #0284c7;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    box-shadow: 0 2px 8px rgba(2, 132, 199, 0.12);
+    flex-shrink: 0;
+}
+.patient-header-details h3 {
+    font-size: 17px !important;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.2;
+    margin: 0 0 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.shift-code-tag {
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    padding: 2px 8px !important;
+    background: #f0f9ff !important;
+    color: #0284c7 !important;
+    border: 1px solid #bae6fd !important;
+    border-radius: 6px !important;
+    letter-spacing: 0.2px;
+}
+.patient-header-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 12.5px;
+    color: #64748b;
+}
+
+.modern-shift-info-strip {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-top: 14px;
+    font-size: 12.5px;
+    color: #334155;
+}
+.modern-info-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.modern-info-lbl {
+    font-weight: 700;
+    color: #64748b;
+    font-size: 12px;
+}
+.modern-info-val {
+    color: #0f172a;
+    font-weight: 600;
+}
+.modern-info-val a {
+    color: #0284c7;
+    text-decoration: none;
+    font-weight: 700;
+}
+.modern-info-val a:hover {
+    text-decoration: underline;
+}
+
+.vitals-section-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 16px 0 10px;
+}
+.vitals-section-title h4 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 800;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.vitals-metric-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+}
+@media (max-width: 900px) {
+    .vitals-metric-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+.vital-metric-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 12px 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+    transition: all 0.2s ease;
+}
+.vital-metric-card:hover {
+    border-color: #cbd5e1;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+}
+.vital-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+}
+.vital-name {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #64748b;
+}
+.vital-icon-circle {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+}
+.vital-hr .vital-icon-circle { background: #fef2f2; color: #ef4444; }
+.vital-bp .vital-icon-circle { background: #eff6ff; color: #3b82f6; }
+.vital-spo2 .vital-icon-circle { background: #f0fdf4; color: #10b981; }
+.vital-temp .vital-icon-circle { background: #fffbeb; color: #f59e0b; }
+
+.vital-number-display {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    margin-bottom: 4px;
+}
+.vital-main-number {
+    font-size: 20px;
+    font-weight: 900;
+    color: #0f172a;
+    letter-spacing: -0.02em;
+}
+.vital-unit-text {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #94a3b8;
+}
+.vital-status-pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.vital-status-pill.normal {
+    background: #ecfdf5;
+    color: #059669;
+    border: 1px solid #a7f3d0;
+}
+
+/* ==========================================================================
+   ẨN BREADCRUMB VÀ TOOLBAR GỌN GÀNG CHO DANH SÁCH CA MỚI (TAB REQUESTS)
+   ========================================================================== */
+.topbar-breadcrumb {
+    display: none !important;
+}
+
+.topbar-page-info h2 {
+    margin: 0 !important;
+    line-height: 1.2 !important;
+    font-size: 19px !important;
+}
+
+.nurse-requests-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    border-bottom: 1px solid #f1f5f9;
+    gap: 16px;
+    flex-wrap: wrap;
+    background: #ffffff;
+    border-radius: 16px 16px 0 0;
+}
+
+.nurse-requests-toolbar .n-subtabs-wrap {
+    margin: 0 !important;
+    padding: 0 !important;
+    border-bottom: none !important;
+    display: flex;
+    gap: 10px;
+}
+
+.nurse-requests-toolbar .nurse-toolbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.nurse-requests-toolbar .search-input-box {
+    display: flex;
+    align-items: center;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 6px 14px;
+    gap: 8px;
+    transition: all 0.2s ease;
+}
+
+.nurse-requests-toolbar .search-input-box:focus-within {
+    border-color: #0284c7;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+}
+
+.nurse-requests-toolbar .search-input-box input {
+    border: none;
+    background: transparent;
+    font-size: 13px;
+    color: #1e293b;
+    outline: none;
+    width: 220px;
+}
+
+.nurse-requests-toolbar .search-input-box i {
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+.nurse-requests-toolbar .form-select-sm {
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    border-radius: 10px;
+    padding: 7px 14px;
+    font-size: 13px;
+    color: #334155;
+    outline: none;
+    cursor: pointer;
+    font-weight: 500;
+    transition: all 0.2s ease;
+}
+
+.nurse-requests-toolbar .form-select-sm:focus {
+    border-color: #0284c7;
+    background: #ffffff;
+}
+
+/* ==========================================================================
+   GỘP TOOLBAR CA TRỰC LÊN TOPBAR (1 DÒNG DUY NHẤT, KHÔNG TIÊU ĐỀ RỜI)
+   ========================================================================== */
+.nurse-topbar-requests-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.nurse-topbar-requests-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-right: 8px;
+}
+
+.nurse-topbar-requests-actions .search-input-box {
+    display: flex;
+    align-items: center;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 6px 14px;
+    gap: 8px;
+    transition: all 0.2s ease;
+}
+
+.nurse-topbar-requests-actions .search-input-box:focus-within {
+    border-color: #0284c7;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+}
+
+.nurse-topbar-requests-actions .search-input-box input {
+    border: none;
+    background: transparent;
+    font-size: 13px;
+    color: #1e293b;
+    outline: none;
+    width: 210px;
+}
+
+.nurse-topbar-requests-actions .search-input-box i {
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+.nurse-topbar-requests-actions .form-select-sm {
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    border-radius: 10px;
+    padding: 7px 14px;
+    font-size: 13px;
+    color: #334155;
+    outline: none;
+    cursor: pointer;
+    font-weight: 500;
+    transition: all 0.2s ease;
+}
+
+.nurse-topbar-requests-actions .form-select-sm:focus {
+    border-color: #0284c7;
+    background: #ffffff;
+}
+
+@media (max-width: 1024px) {
+    .nurse-topbar-requests-actions .search-input-box input {
+        width: 130px;
+    }
+}
+
+/* ==========================================================================
+   GỘP TOOLBAR LỊCH TRỰC TAB 3 LÊN TOPBAR
+   ========================================================================== */
+.nurse-topbar-shifts-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.nurse-topbar-shifts-toolbar .nurse-cal-date-label h4 {
+    margin: 0;
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+}
+
+.nurse-topbar-shifts-toolbar .nurse-cal-nav-btns {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.nurse-topbar-shifts-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-right: 8px;
+}
+
+
+/* ==========================================================================
+   BẢNG LỊCH TUẦN TINH GỌN (COMPACT WEEKLY TIMETABLE & BUSY MATRIX)
+   Đảm bảo 7 ngày T2 - CN luôn hiển thị trọn vẹn 100%, không bị khuất Thứ 6, Thứ 7, CN
+   ========================================================================== */
+.nurse-compact-table {
+    width: 100% !important;
+    table-layout: fixed !important;
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+}
+
+.nurse-compact-table th,
+.nurse-compact-table td {
+    padding: 6px 4px !important;
+    text-align: center !important;
+    vertical-align: middle !important;
+    box-sizing: border-box !important;
+}
+
+.nurse-compact-table th.col-shift,
+.nurse-compact-table td.col-shift {
+    width: 108px !important;
+    min-width: 108px !important;
+    max-width: 108px !important;
+    text-align: left !important;
+    padding: 8px 10px !important;
+}
+
+.nurse-compact-table th.col-day,
+.nurse-compact-table td.col-day {
+    width: calc((100% - 108px) / 7) !important;
+    min-width: 90px !important;
+}
+
+
+/* ==========================================================================
+   TINH GỌN MA TRẬN THỜI KHÓA BIỂU TUẦN (SIÊU GỌN - KHÔNG Ô TRỐNG RỜI RẠC)
+   ========================================================================== */
+.nurse-compact-table th,
+.nurse-compact-table td {
+    padding: 4px 3px !important;
+    text-align: center !important;
+    vertical-align: top !important;
+    box-sizing: border-box !important;
+}
+
+.nurse-compact-table td.col-shift {
+    vertical-align: middle !important;
+    padding: 6px 8px !important;
+    background: #f8fafc !important;
+}
+
+.nurse-appt-card-compact {
+    background: #eff6ff;
+    border: 1px solid #93c5fd;
+    border-radius: 7px;
+    padding: 4px 6px;
+    margin-bottom: 3px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s ease;
+    box-shadow: 0 1px 3px rgba(37,99,235,0.06);
+}
+
+.nurse-appt-card-compact:hover {
+    border-color: #2563eb;
+    background: #dbeafe;
+    box-shadow: 0 2px 6px rgba(37,99,235,0.18);
+    transform: translateY(-1px);
+}
+
+.n-card-row-1 {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2px;
+}
+
+.n-card-time {
+    font-size: 10px;
+    font-weight: 800;
+    color: #1d4ed8;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+}
+
+.n-card-badge {
+    font-size: 8.5px;
+    font-weight: 700;
+    padding: 1px 4px;
+    border-radius: 4px;
+    line-height: 1.2;
+}
+
+.n-card-name {
+    font-size: 11px;
+    font-weight: 800;
+    color: #0f172a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.25;
+    margin-bottom: 1px;
+}
+
+.n-card-sub {
+    font-size: 9.5px;
+    color: #475569;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.2;
+}
+
+.n-card-loc {
+    font-size: 9px;
+    color: #64748b;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.2;
+    margin-top: 2px;
+    padding-top: 2px;
+    border-top: 1px dashed #bfdbfe;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.nurse-busy-card-compact {
+    background: #fff7ed;
+    border: 1px solid #fdba74;
+    border-radius: 6px;
+    padding: 3px 5px;
+    margin-bottom: 3px;
+    text-align: left;
+    transition: all 0.15s ease;
+}
+
+.nurse-busy-card-compact:hover {
+    border-color: #ea580c;
+}
+
+.nurse-slot-free-compact {
+    height: 34px;
+    min-height: 34px;
+    border-radius: 6px;
+    background: #fafafa;
+    border: 1px solid #f1f5f9;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.nurse-slot-free-compact:hover {
+    background: #f0fdf4;
+    border-color: #86efac;
+}
+
+.nurse-slot-free-compact .free-pill {
+    font-size: 9.5px;
+    font-weight: 700;
+    color: #16a34a;
+    background: #eafbf0;
+    padding: 2px 7px;
+    border-radius: 8px;
+    border: 1px solid #bbf7d0;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    transition: all 0.15s;
+}
+
+.nurse-slot-free-compact:hover .free-pill {
+    background: #dcfce7;
+    border-color: #4ade80;
+}
+
+
+/* ==========================================================================
+   TOÀN MÀN HÌNH & LƯỚI LỊCH LIỀN MẠCH (FULLSCREEN SEAMLESS CALENDAR GRID)
+   ========================================================================== */
+.portal-content {
+    padding: 12px 16px !important;
+}
+
+#tab-active-shifts, #tab-busy-schedule {
+    width: 100% !important;
+    max-width: 100% !important;
+}
+
+.nurse-fullscreen-table {
+    width: 100% !important;
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+    border-spacing: 0 !important;
+    border: 1px solid #cbd5e1 !important;
+}
+
+.nurse-fullscreen-table th,
+.nurse-fullscreen-table td {
+    border: 1px solid #e2e8f0 !important;
+    padding: 0 !important;
+    box-sizing: border-box !important;
+}
+
+.nurse-fullscreen-table th.col-shift,
+.nurse-fullscreen-table td.col-shift {
+    width: 100px !important;
+    min-width: 100px !important;
+    max-width: 100px !important;
+    background: #f8fafc !important;
+    padding: 8px 6px !important;
+    vertical-align: middle !important;
+    text-align: center !important;
+    border-right: 1.5px solid #cbd5e1 !important;
+}
+
+.nurse-fullscreen-table th.col-day,
+.nurse-fullscreen-table td.col-day {
+    width: calc((100% - 100px) / 7) !important;
+    vertical-align: top !important;
+    padding: 0 !important;
+}
+
+/* LƯỚI Ô LIỀN MẠCH TRÀN Ô - ĐỪNG CÓ TÁCH CÁC Ô RA */
+.full-grid-slot {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 46px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+    transition: all 0.15s ease !important;
+    cursor: pointer !important;
+}
+
+.full-grid-slot.free {
+    background: #f0fdf4 !important;
+    color: #15803d !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    border: none !important;
+}
+
+.full-grid-slot.free:hover {
+    background: #dcfce7 !important;
+    color: #166534 !important;
+}
+
+.full-grid-slot.busy-shift {
+    background: #fef2f2 !important;
+    color: #b91c1c !important;
+    font-size: 11.5px !important;
+    font-weight: 800 !important;
+    padding: 0 8px !important;
+    justify-content: space-between !important;
+    border: 1px solid #fecaca !important;
+}
+
+.full-grid-slot.busy-shift:hover {
+    background: #fee2e2 !important;
+}
+
+.full-grid-slot.busy-time {
+    background: #fffbeb !important;
+    color: #b45309 !important;
+    font-size: 11px !important;
+    font-weight: 800 !important;
+    padding: 0 8px !important;
+    justify-content: space-between !important;
+    border: 1px solid #fde68a !important;
+}
+
+.full-grid-slot.busy-time:hover {
+    background: #fef3c7 !important;
+}
+
+/* THẺ ĐÁNH GIÁ CỦA USER CHO CA TRỰC ĐANG THỰC HIỆN */
+.user-review-card-box {
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin-top: 14px;
+}
+
+.user-review-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.user-review-rating-stars {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #fef3c7;
+    color: #b45309;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-weight: 800;
+    font-size: 12px;
+    border: 1px solid #fde68a;
+}
+
+.user-review-quote {
+    font-size: 13px;
+    color: #1e293b;
+    font-style: italic;
+    background: #fff;
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 1px dashed #cbd5e1;
+    line-height: 1.5;
+}
+
+.user-review-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 8px;
+    font-size: 11.5px;
+    color: #64748b;
+}
+
+
+/* ================= FULLSCREEN CALENDAR & BUSY MATRIX (FULL VIEWPORT, NO BLANK SPACE) ================= */
+.portal-content:has(#tab-active-shifts.active),
+.portal-content:has(#tab-busy-schedule.active) {
+    height: calc(100vh - 65px) !important;
+    max-height: calc(100vh - 65px) !important;
+    padding: 8px 14px 10px 14px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+}
+
+#tab-active-shifts.active,
+#tab-busy-schedule.active {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+    width: 100% !important;
+}
+
+#nurseTimetableWeekContainer {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+}
+
+.nurse-fullscreen-calendar-card {
+    flex: 1 !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+    border-radius: 12px !important;
+    border: 1.5px solid #cbd5e1 !important;
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05) !important;
+    overflow: hidden !important;
+}
+
+.nurse-fullscreen-calendar-card .table-responsive {
+    flex: 1 !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+
+#tab-busy-schedule .panel-card {
+    flex: 1 !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    margin: 0 !important;
+    border-radius: 12px !important;
+    border: 1.5px solid #cbd5e1 !important;
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05) !important;
+    overflow: hidden !important;
+}
+
+#tab-busy-schedule .panel-card .panel-body {
+    flex: 1 !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    padding: 10px 16px !important;
+    overflow: hidden !important;
+}
+
+#tab-busy-schedule .panel-card .panel-body .table-responsive {
+    flex: 1 !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    padding: 0 !important;
+}
+
+/* TABLE CẤU HÌNH FULL HEIGHT VIEWPORT */
+.nurse-fullscreen-table {
+    flex: 1 !important;
+    height: 100% !important;
+    min-height: 100% !important;
+    width: 100% !important;
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+    border-spacing: 0 !important;
+    border: 1px solid #cbd5e1 !important;
+    margin: 0 !important;
+}
+
+.nurse-fullscreen-table thead {
+    height: 42px !important;
+    flex-shrink: 0 !important;
+}
+
+.nurse-fullscreen-table thead th {
+    height: 42px !important;
+    padding: 4px 6px !important;
+    border: 1px solid #e2e8f0 !important;
+    box-sizing: border-box !important;
+}
+
+.nurse-fullscreen-table tbody {
+    height: calc(100% - 42px) !important;
+}
+
+.nurse-fullscreen-table tbody tr {
+    height: 25% !important; /* 4 ca Sáng, Chiều, Tối, Khuya chia đều 25% chiều cao */
+}
+
+.nurse-fullscreen-table tbody td {
+    height: 100% !important;
+    vertical-align: stretch !important;
+    padding: 2px !important;
+    border: 1px solid #e2e8f0 !important;
+    box-sizing: border-box !important;
+}
+
+.nurse-fullscreen-table th.col-shift,
+.nurse-fullscreen-table td.col-shift {
+    width: 105px !important;
+    min-width: 105px !important;
+    max-width: 105px !important;
+    background: #f8fafc !important;
+    padding: 6px 4px !important;
+    vertical-align: middle !important;
+    text-align: center !important;
+    border-right: 1.5px solid #cbd5e1 !important;
+}
+
+.nurse-fullscreen-table th.col-day,
+.nurse-fullscreen-table td.col-day {
+    width: calc((100% - 105px) / 7) !important;
+    vertical-align: stretch !important;
+    padding: 2px !important;
+}
+
+/* LƯỚI Ô LIỀN MẠCH TRÀN Ô - TỰ ĐỘNG LẤP ĐẦY 100% CHIỀU CAO Ô */
+.full-grid-slot {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+    border-radius: 6px !important;
+    transition: all 0.15s ease !important;
+    cursor: pointer !important;
+    padding: 4px 6px !important;
+}
+
+.full-grid-slot.free {
+    background: #f0fdf4 !important;
+    color: #15803d !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    border: 1px dashed #bbf7d0 !important;
+}
+
+.full-grid-slot.free:hover {
+    background: #dcfce7 !important;
+    color: #166534 !important;
+    border-color: #86efac !important;
+}
+
+.full-grid-slot.busy-shift {
+    background: #fef2f2 !important;
+    color: #b91c1c !important;
+    font-size: 11.5px !important;
+    font-weight: 800 !important;
+    padding: 6px 10px !important;
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    border: 1px solid #fecaca !important;
+}
+
+.full-grid-slot.busy-shift:hover {
+    background: #fee2e2 !important;
+}
+
+.full-grid-slot.busy-time {
+    background: #fffbeb !important;
+    color: #b45309 !important;
+    font-size: 11px !important;
+    font-weight: 800 !important;
+    padding: 6px 10px !important;
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    border: 1px solid #fde68a !important;
+}
+
+.full-grid-slot.busy-time:hover {
+    background: #fef3c7 !important;
+}
+
+/* CÁC THẺ CA TRỰC TRONG Ô THỜI KHÓA BIỂU */
+.timetable-shift-pill {
+    margin-bottom: 4px !important;
+    border-radius: 8px !important;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04) !important;
+}
+
+
+/* ================= CAN DOI TOAN DIEN CAC HANG TRONG 2 BANG LICH & VIEW CA DANG THUC HIEN ================= */
+
+/* 1. View Ca Dang Thuc Hien (Xem Theo Ngay Chi Tiet) keo dai toan man hinh */
+#nurseDayDetailViewContainer {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 !important;
+    height: 100% !important;
+    min-height: 0 !important;
+}
+
+.nurse-unified-day-card {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    margin-bottom: 0 !important;
+    background: #ffffff !important;
+    border-radius: 12px !important;
+    border: 1.5px solid #cbd5e1 !important;
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05) !important;
+    overflow-y: auto !important;
+}
+
+#nurseActiveShiftContainer {
+    flex: 1 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    padding: 16px 20px !important;
+}
+
+.active-shift-hero-card {
+    flex: 1 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: flex-start !important;
+}
+
+/* 2. Bang Thoi Khoa Bieu & Lich Ban: CAN DOI 4 HANG DONG DEU (25% CHIEU CAO) */
+.nurse-fullscreen-table {
+    width: 100% !important;
+    height: 100% !important;
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+    border-spacing: 0 !important;
+    border: 1px solid #cbd5e1 !important;
+    margin: 0 !important;
+}
+
+.nurse-fullscreen-table thead {
+    height: 44px !important;
+    flex-shrink: 0 !important;
+}
+
+.nurse-fullscreen-table thead th {
+    height: 44px !important;
+    padding: 6px 4px !important;
+    text-align: center !important;
+    vertical-align: middle !important;
+    border: 1px solid #e2e8f0 !important;
+    background: #f8fafc !important;
+    font-size: 12.5px !important;
+    font-weight: 800 !important;
+}
+
+.nurse-fullscreen-table thead th.col-shift {
+    width: 110px !important;
+    min-width: 110px !important;
+    max-width: 110px !important;
+}
+
+.nurse-fullscreen-table thead th.col-day {
+    width: calc((100% - 110px) / 7) !important;
+}
+
+/* 4 HANG SANG - CHIEU - TOI - KHUYA CHIA DEU CHINH XAC 25% */
+.nurse-fullscreen-table tbody {
+    height: calc(100% - 44px) !important;
+}
+
+.nurse-fullscreen-table tbody tr {
+    height: 25% !important;
+}
+
+.nurse-fullscreen-table tbody td {
+    height: 25% !important;
+    vertical-align: middle !important;
+    padding: 4px !important;
+    border: 1px solid #e2e8f0 !important;
+    box-sizing: border-box !important;
+}
+
+.nurse-fullscreen-table tbody td.col-shift {
+    width: 110px !important;
+    min-width: 110px !important;
+    max-width: 110px !important;
+    background: #f8fafc !important;
+    padding: 6px 4px !important;
+    vertical-align: middle !important;
+    text-align: center !important;
+    border-right: 1.5px solid #cbd5e1 !important;
+}
+
+.nurse-fullscreen-table tbody td.col-day {
+    width: calc((100% - 110px) / 7) !important;
+    vertical-align: middle !important;
+    padding: 4px 6px !important;
+}
+
+/* O LƯỚI TRONG LỊCH BẬN: CÂN ĐỐI GỌN GÀNG Ở GIỮA Ô, KHÔNG BỊ KÉO DÀI NGOẰNG */
+.full-grid-slot {
+    width: 100% !important;
+    min-height: 48px !important;
+    max-height: 58px !important;
+    height: 100% !important;
+    margin: 0 auto !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 8px !important;
+    box-sizing: border-box !important;
+    transition: all 0.15s ease !important;
+    cursor: pointer !important;
+    padding: 4px 10px !important;
+}
+
+.full-grid-slot.free {
+    background: #f0fdf4 !important;
+    color: #15803d !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    border: 1.5px dashed #86efac !important;
+}
+
+.full-grid-slot.free:hover {
+    background: #dcfce7 !important;
+    color: #166534 !important;
+    border-color: #4ade80 !important;
+    transform: translateY(-1px);
+}
+
+.full-grid-slot.busy-shift {
+    background: #fef2f2 !important;
+    color: #b91c1c !important;
+    font-size: 11.5px !important;
+    font-weight: 800 !important;
+    padding: 6px 12px !important;
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    border: 1.5px solid #fecaca !important;
+}
+
+.full-grid-slot.busy-time {
+    background: #fffbeb !important;
+    color: #b45309 !important;
+    font-size: 11.5px !important;
+    font-weight: 800 !important;
+    padding: 6px 12px !important;
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    border: 1.5px solid #fde68a !important;
+}
+
+
+/* ================= DIEU KHIEN CHUAN XAC AN/HIEN CUA 2 VIEW TAB-ACTIVE-SHIFTS ================= */
+#nurseTimetableWeekContainer {
+    width: 100%;
+}
+#nurseTimetableWeekContainer[style*="display: none"] {
+    display: none !important;
+}
+
+#nurseDayDetailViewContainer {
+    width: 100%;
+}
+#nurseDayDetailViewContainer[style*="display: none"] {
+    display: none !important;
+}
+
+/* ================= CAN DOI TOAN BO 4 HANG CUA BANG LICH BAN (CAO DONG DEU 80PX) ================= */
+#nurseWeeklyBusyMatrixBody tr {
+    height: 75px !important;
+}
+
+#nurseWeeklyBusyMatrixBody td {
+    height: 75px !important;
+    vertical-align: middle !important;
+    padding: 6px 8px !important;
+    border: 1px solid #e2e8f0 !important;
+    background: #ffffff !important;
+}
+
+#nurseWeeklyBusyMatrixBody td.col-shift {
+    width: 110px !important;
+    min-width: 110px !important;
+    max-width: 110px !important;
+    background: #f8fafc !important;
+    text-align: center !important;
+    border-right: 1.5px solid #cbd5e1 !important;
+}
+
+#nurseWeeklyBusyMatrixBody td.col-day {
+    text-align: center !important;
+    vertical-align: middle !important;
+}
+
+/* THE BADGE RANH / BAN TRONG BANG LICH BAN GỌN GÀNG CÂN ĐỐI */
+#nurseWeeklyBusyMatrixBody .full-grid-slot {
+    width: 100% !important;
+    min-height: 48px !important;
+    max-height: 54px !important;
+    margin: 0 auto !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 8px !important;
+    box-sizing: border-box !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+}
+
+
+/* ================= LIỀN MẠCH 100% CÁC Ô TRONG BẢNG LỊCH BẬN ================= */
+#nurseWeeklyBusyMatrixBody tr {
+    height: 75px !important;
+}
+
+#nurseWeeklyBusyMatrixBody td {
+    height: 75px !important;
+    vertical-align: middle !important;
+    padding: 0 !important;
+    border: 1px solid #e2e8f0 !important;
+    box-sizing: border-box !important;
+}
+
+#nurseWeeklyBusyMatrixBody td.col-shift {
+    width: 110px !important;
+    min-width: 110px !important;
+    max-width: 110px !important;
+    background: #f8fafc !important;
+    text-align: center !important;
+    border-right: 1.5px solid #cbd5e1 !important;
+    padding: 8px 6px !important;
+}
+
+#nurseWeeklyBusyMatrixBody td.col-day {
+    padding: 0 !important;
+}
+
+#nurseWeeklyBusyMatrixBody .full-grid-slot {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 75px !important;
+    margin: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 0 !important;
+    border: none !important;
+    box-sizing: border-box !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    transition: all 0.15s ease !important;
+}
+
+#nurseWeeklyBusyMatrixBody .full-grid-slot.free {
+    background: #f0fdf4 !important;
+    color: #15803d !important;
+    border: none !important;
+}
+
+#nurseWeeklyBusyMatrixBody .full-grid-slot.free:hover {
+    background: #dcfce7 !important;
+    color: #166534 !important;
+}
+
+#nurseWeeklyBusyMatrixBody .full-grid-slot.busy-shift {
+    background: #fef2f2 !important;
+    color: #b91c1c !important;
+    font-size: 12.5px !important;
+    font-weight: 800 !important;
+    padding: 0 16px !important;
+    justify-content: space-between !important;
+    border: none !important;
+}
+
+#nurseWeeklyBusyMatrixBody .full-grid-slot.busy-time {
+    background: #fffbeb !important;
+    color: #b45309 !important;
+    font-size: 12.5px !important;
+    font-weight: 800 !important;
+    padding: 0 16px !important;
+    justify-content: space-between !important;
+    border: none !important;
 }

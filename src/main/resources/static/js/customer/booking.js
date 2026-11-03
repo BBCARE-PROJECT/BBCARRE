@@ -495,6 +495,14 @@ async function proceedToStep4WithNurse(nurseId) {
     localStorage.removeItem('bbcare_popup_dismissed_' + reqPayload.id);
   } catch(e) {}
 
+  // LƯU NGAY VÀO LOCALSTORAGE ĐỂ Y TÁ THẤY NGAY 0MS DELAY
+  localStorage.setItem('bbcare_live_nurse_request', JSON.stringify(reqPayload));
+  localStorage.setItem('bbcare_new_booking_timestamp', String(Date.now()));
+  localStorage.setItem('bbcare_live_nurse_request_event', String(Date.now()));
+  if (daysList[0] && daysList[0].date) {
+    localStorage.setItem('bbcare_latest_booked_date', daysList[0].date);
+  }
+
   // Gửi tạo appointment pending vào CSDL SQL Server qua API (bao gồm cả scheduleDaysJson)
   try {
     fetch('/api/appointments', {
@@ -4120,6 +4128,7 @@ function submitBooking(){
 function initBooking(){
   resetBooking(); renderStep();
   $('wzPanel').addEventListener('click',e=>{
+    syncCurrentStepInputs();
     if(e.target.matches && e.target.matches('input[type="time"],input[type="date"]')){ try{ e.target.showPicker(); }catch(_){} }
     const el=e.target.closest('[data-act]'); if(!el)return;
     const v=el.dataset.v, a=el.dataset.act; hideErr();

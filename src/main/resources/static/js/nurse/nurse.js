@@ -248,12 +248,28 @@ let currentNurseSelectedDate = TODAY_NURSE_DATE;
 let NURSE_SHIFTS_DATA = {};
 let allNurseLoadedAppointments = [];
 
-// Helper lấy thông tin Điều dưỡng đang đăng nhập (hoặc fallback Ánh Hồng nếu test trực tiếp)
+// Thông tin cố định chuẩn của đội ngũ Điều dưỡng BBCare (Tránh bị đè tên Khách hàng từ localStorage)
+const NURSE_INFO_MAP = {
+    'hong': { name: 'ĐD. Nguyễn Thị Ánh Hồng', email: 'anhhong.nurse@bbcare.vn', avatar: '/images/nurses/nurse_hong.jpg', code: 'DD-0808' },
+    'minh': { name: 'ĐD. Nguyễn Văn Minh', email: 'vanminh.nurse@bbcare.vn', avatar: '/images/nurses/nurse_minh.jpg', code: 'DD-0801' },
+    'mai': { name: 'ĐD. Trần Thị Mai', email: 'thimai.nurse@bbcare.vn', avatar: '/images/nurses/nurse_mai.jpg', code: 'DD-0802' },
+    'lan': { name: 'ĐD. Trần Thị Lan', email: 'thilan.nurse@bbcare.vn', avatar: '/images/nurses/nurse_lan.jpg', code: 'DD-0803' },
+    'ha': { name: 'ĐD. Phạm Thanh Hà', email: 'thanhha.nurse@bbcare.vn', avatar: '/images/nurses/nurse_ha.jpg', code: 'DD-0804' },
+    'quan': { name: 'BS. Lê Hoàng Quân', email: 'hoangquan.doc@bbcare.vn', avatar: '/images/nurses/nurse_quan.jpg', code: 'BS-0805' },
+    'thao': { name: 'ĐD. Vũ Phương Thảo', email: 'phuongthao.nurse@bbcare.vn', avatar: '/images/nurses/nurse_thao.jpg', code: 'DD-0806' },
+    'bao': { name: 'ĐD. Đỗ Quốc Bảo', email: 'quocbao.nurse@bbcare.vn', avatar: '/images/nurses/nurse_bao.jpg', code: 'DD-0807' }
+};
+
 function getActiveNurseId() {
     return (typeof localStorage !== 'undefined' ? localStorage.getItem('bbcare_nurse_id') : '') || 'hong';
 }
 function getActiveNurseName() {
-    return (typeof localStorage !== 'undefined' ? localStorage.getItem('bbcare_user_name') : '') || 'ĐD. Nguyễn Thị Ánh Hồng';
+    const id = getActiveNurseId();
+    const saved = typeof localStorage !== 'undefined' ? (localStorage.getItem('bbcare_nurse_name') || '') : '';
+    if (saved && (saved.startsWith('ĐD.') || saved.startsWith('BS.'))) {
+        return saved;
+    }
+    return (NURSE_INFO_MAP[id] && NURSE_INFO_MAP[id].name) || 'ĐD. Nguyễn Thị Ánh Hồng';
 }
 function isMatchCurrentNurse(a) {
     if (!a) return false;
@@ -268,30 +284,36 @@ function isMatchCurrentNurse(a) {
 }
 
 const NURSE_AVATARS_MAP = {
-    'bao': 'https://images.unsplash.com/photo-1579684385127-1ef15d508118?auto=format&fit=crop&q=80&w=300',
-    'ha': 'https://images.unsplash.com/photo-1582750433449-648ed127bb54?auto=format&fit=crop&q=80&w=300',
-    'hong': 'https://images.unsplash.com/photo-1594824813576-905ffeb52317?auto=format&fit=crop&q=80&w=300',
-    'lan': 'https://images.unsplash.com/photo-1594824813576-905ffeb52317?auto=format&fit=crop&q=80&w=300',
-    'mai': 'https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&q=80&w=300',
-    'minh': 'https://images.unsplash.com/photo-1622253692010-333f2da6031d?auto=format&fit=crop&q=80&w=300',
-    'quan': 'https://images.unsplash.com/photo-1537368910025-700350fe46c7?auto=format&fit=crop&q=80&w=300',
-    'thao': 'https://images.unsplash.com/photo-1551836022-d5d88e9218df?auto=format&fit=crop&q=80&w=300'
+    'bao': '/images/nurses/nurse_bao.jpg',
+    'ha': '/images/nurses/nurse_ha.jpg',
+    'hong': '/images/nurses/nurse_hong.jpg',
+    'lan': '/images/nurses/nurse_lan.jpg',
+    'mai': '/images/nurses/nurse_mai.jpg',
+    'minh': '/images/nurses/nurse_minh.jpg',
+    'quan': '/images/nurses/nurse_quan.jpg',
+    'thao': '/images/nurses/nurse_thao.jpg'
 };
 
 function updateNurseSidebarProfile() {
-    const name = getActiveNurseName();
     const id = getActiveNurseId();
+    const info = NURSE_INFO_MAP[id] || NURSE_INFO_MAP['hong'];
+    const name = getActiveNurseName();
+
     const elName = document.querySelector('.sidebar-user-card h4');
-    if (elName && name) elName.textContent = name;
+    if (elName) elName.textContent = name;
+
     const elSub = document.querySelector('.sidebar-user-card p');
-    if (elSub && id) {
-        const email = (typeof localStorage !== 'undefined' ? localStorage.getItem('bbcare_user_email') : '') || `${id}.nurse@bbcare.vn`;
-        elSub.textContent = `${email} • Mã: DD-${id.toUpperCase()}`;
+    if (elSub) {
+        elSub.textContent = `${info.email} • Mã: ${info.code}`;
     }
+
     const elImg = document.querySelector('.sidebar-user-card img');
-    if (elImg && NURSE_AVATARS_MAP[id]) {
-        elImg.src = NURSE_AVATARS_MAP[id];
+    if (elImg) {
+        elImg.src = info.avatar;
         elImg.alt = name;
+        elImg.onerror = function() {
+            this.src = '/images/nurses/nurse_hong.jpg';
+        };
     }
 }
 
@@ -889,9 +911,8 @@ async function checkIncomingLiveNurseRequest() {
                 const item = list.splice(existIdx, 1)[0];
                 list.unshift(item);
             } else {
-                // Nếu ca này không còn trong danh sách pending của SQL, nghĩa là đã xác nhận xong -> xóa cache
-                localStorage.removeItem('bbcare_live_nurse_request');
-                liveReq = null;
+                // Ca moi gui tu khach hang, du SQL chua kip tra ve thi Y TA VAN PHAI THAY NGAY LAP TUC!
+                list.unshift(liveReq);
             }
         }
 

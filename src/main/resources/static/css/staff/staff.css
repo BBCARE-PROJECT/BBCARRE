@@ -3,7 +3,6 @@
    Dành cho dự án Spring Boot + Thymeleaf
    ========================================================================== */
 
-@import url('../portal.css');
 
 /* Tùy biến phong cách riêng cho Nhân Viên Điều Phối (Tone màu Cam & Xanh Dương) */
 .role-badge-staff {
@@ -153,4 +152,234 @@
 .nurse-modal-slot-card.busy {
     background: #fef2f2;
     border: 1.5px solid #fca5a5;
+}
+
+
+/* Hide static breadcrumbs to save vertical space and reduce text clutter */
+.topbar-breadcrumb {
+    display: none !important;
+}
+
+/* Compact filter pills for equipment & appointments */
+.staff-equip-filter-pills {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.staff-pill-btn {
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    border: 1.5px solid #cbd5e1;
+    background: #fff;
+    color: #475569;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.staff-pill-btn:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+    border-color: #94a3b8;
+}
+
+.staff-pill-btn.active {
+    background: #0284c7;
+    color: #fff;
+    border-color: #0284c7;
+    box-shadow: 0 1px 3px rgba(2, 132, 199, 0.3);
+}
+
+
+/* ==========================================================================
+   TỐI ƯU SIDEBAR & KHÔNG BỊ TRƯỢT NGANG / NHẢY CHỮ (BBCare Staff)
+   ========================================================================== */
+.portal-sidebar {
+    width: 280px !important;
+    overflow-x: hidden !important;
+}
+
+.portal-main {
+    margin-left: 280px !important;
+}
+
+.sidebar-nav-container {
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    padding: 16px 10px !important;
+}
+
+.sidebar-menu {
+    overflow-x: hidden !important;
+    width: 100% !important;
+}
+
+.sidebar-link {
+    width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 10px 12px !important;
+    white-space: nowrap !important;
+}
+
+.sidebar-link-content {
+    min-width: 0 !important;
+    flex: 1 !important;
+    overflow: hidden !important;
+    white-space: nowrap !important;
+}
+
+.sidebar-link-content span {
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    display: inline-block !important;
+}
+
+/* ==========================================================================
+   ẨN HOÀN TOÀN THANH TIÊU ĐỀ DƯ THỪA Ở ĐẦU CÁC TRANG (PORTAL TOPBAR)
+   ========================================================================== */
+.portal-topbar {
+    display: none !important;
+}
+
+.portal-content {
+    padding: 16px 20px !important;
+}
+
+@media (max-width: 992px) {
+    .portal-main {
+        margin-left: 0 !important;
+    }
+}
+
+
+/* =========================================================
+   BẢNG MUA THUÊ & THU HỒI HOÀN CỌC: CHỐNG TUNG LẮC CHỮ / VỠ LAYOUT
+========================================================= */
+.equipment-orders-table {
+    min-width: 1220px !important;
+    width: 100% !important;
+    table-layout: fixed !important;
+}
+
+.equipment-orders-table th,
+.equipment-orders-table td {
+    padding: 11px 10px !important;
+    vertical-align: middle !important;
+    box-sizing: border-box !important;
+}
+
+.equipment-orders-table th:nth-child(1),
+.equipment-orders-table td:nth-child(1) {
+    width: 115px !important;
+    white-space: nowrap !important;
+}
+
+.equipment-orders-table th:nth-child(2),
+.equipment-orders-table td:nth-child(2) {
+    width: 145px !important;
+}
+
+.equipment-orders-table th:nth-child(3),
+.equipment-orders-table td:nth-child(3) {
+    width: 250px !important;
+}
+
+.equipment-orders-table th:nth-child(4),
+.equipment-orders-table td:nth-child(4) {
+    width: 115px !important;
+    white-space: nowrap !important;
+}
+
+.equipment-orders-table th:nth-child(5),
+.equipment-orders-table td:nth-child(5) {
+    width: 135px !important;
+    white-space: nowrap !important;
+}
+
+.equipment-orders-table th:nth-child(6),
+.equipment-orders-table td:nth-child(6) {
+    width: 200px !important;
+}
+
+.equipment-orders-table th:nth-child(7),
+.equipment-orders-table td:nth-child(7) {
+    width: 135px !important;
+    white-space: nowrap !important;
+}
+
+.equipment-orders-table th:nth-child(8),
+.equipment-orders-table td:nth-child(8) {
+    width: 145px !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+}
+
+.equipment-orders-table th:nth-child(9),
+.equipment-orders-table td:nth-child(9) {
+    width: 145px !important;
+    text-align: right !important;
+    white-space: nowrap !important;
+    padding-right: 14px !important;
+}
+
+/* Bảng Thu Hồi Hoàn Cọc */
+.equipment-return-table {
+    min-width: 1080px !important;
+    width: 100% !important;
+    table-layout: fixed !important;
+}
+
+.equipment-return-table th,
+.equipment-return-table td {
+    padding: 11px 10px !important;
+    vertical-align: middle !important;
+    box-sizing: border-box !important;
+}
+
+.equipment-return-table th:nth-child(1),
+.equipment-return-table td:nth-child(1) {
+    width: 125px !important;
+    white-space: nowrap !important;
+}
+
+.equipment-return-table th:nth-child(2),
+.equipment-return-table td:nth-child(2) {
+    width: 155px !important;
+}
+
+.equipment-return-table th:nth-child(3),
+.equipment-return-table td:nth-child(3) {
+    width: 240px !important;
+}
+
+.equipment-return-table th:nth-child(4),
+.equipment-return-table td:nth-child(4) {
+    width: 145px !important;
+    white-space: nowrap !important;
+}
+
+.equipment-return-table th:nth-child(5),
+.equipment-return-table td:nth-child(5) {
+    width: 125px !important;
+    white-space: nowrap !important;
+}
+
+.equipment-return-table th:nth-child(6),
+.equipment-return-table td:nth-child(6) {
+    width: 190px !important;
+}
+
+.equipment-return-table th:nth-child(7),
+.equipment-return-table td:nth-child(7) {
+    width: 155px !important;
+    text-align: right !important;
+    white-space: nowrap !important;
+    padding-right: 14px !important;
 }

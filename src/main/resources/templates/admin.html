@@ -3,14 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <title>Cổng Quản Trị Hệ Thống | BBCare Homecare</title>
     <!-- Google Fonts & FontAwesome 6 -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="/css/portal.css">
-    <link rel="stylesheet" href="/css/admin/admin.css">
+    <link rel="stylesheet" th:href="@{/css/portal.css(v=${v})}" href="/css/portal.css">
+    <link rel="stylesheet" th:href="@{/css/admin/admin.css(v=${v})}" href="/css/admin/admin.css">
 </head>
 <body>
 
@@ -88,7 +91,7 @@
             <div class="sidebar-section-title">Nội Dung & Dịch Vụ</div>
             <ul class="sidebar-menu">
                 <li>
-                    <a class="sidebar-link" onclick="switchTab('tab-services-mgmt', this)">
+                    <a class="sidebar-link" onclick="switchTab('tab-services-mgmt', this); if(typeof loadAdminServicesTable==='function') loadAdminServicesTable();">
                         <div class="sidebar-link-content">
                             <i class="fa-solid fa-hand-holding-medical"></i>
                             <span>Danh mục dịch vụ y tế</span>
@@ -104,7 +107,7 @@
                     </a>
                 </li>
                 <li>
-                    <a class="sidebar-link" onclick="switchTab('tab-sys-config', this)">
+                    <a class="sidebar-link" onclick="switchTab('tab-sys-config', this); if(typeof loadSystemConfig==='function') loadSystemConfig();">
                         <div class="sidebar-link-content">
                             <i class="fa-solid fa-sliders"></i>
                             <span>Cấu hình & Tham số</span>
@@ -485,6 +488,26 @@
                                     </tr>
                                 </thead>
                                 <tbody>
+                                    <tr id="user-row-hong">
+                                        <td>#TK-0808</td>
+                                        <td>
+                                            <div style="font-weight: 700; color: #0284c7;">ĐD. Nguyễn Thị Ánh Hồng</div>
+                                            <small style="color: var(--text-muted);">Điều dưỡng test đặt ca thành công</small>
+                                        </td>
+                                        <td><span class="sidebar-role-badge role-badge-nurse"><i class="fa-solid fa-user-nurse"></i> Điều dưỡng</span></td>
+                                        <td>
+                                            <div>0905 678 899</div>
+                                            <small style="color: #0284c7; font-weight: 700;">anhhong.nurse@bbcare.vn</small>
+                                        </td>
+                                        <td>Liên Chiểu & Hải Châu</td>
+                                        <td><span id="user-badge-hong" class="badge-status badge-active"><i class="fa-solid fa-check"></i> Hoạt động</span></td>
+                                        <td style="text-align: right;">
+                                            <button class="btn-icon-action" title="Chỉnh sửa"><i class="fa-solid fa-pen"></i></button>
+                                            <button id="user-lock-btn-hong" class="btn-icon-action danger" title="Khóa tài khoản" onclick="toggleLockUser('hong', 'ĐD. Nguyễn Thị Ánh Hồng', 'active')">
+                                                <i class="fa-solid fa-ban"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
                                     <tr id="user-row-1">
                                         <td>#TK-0824</td>
                                         <td>
@@ -738,35 +761,18 @@
                                 <thead>
                                     <tr>
                                         <th>Mã DV</th>
-                                        <th>Tên gói dịch vụ chăm sóc</th>
-                                        <th>Thời lượng</th>
-                                        <th>Giá niêm yết</th>
-                                        <th>Hoa hồng Y tá (%)</th>
+                                        <th>Tên kỹ thuật / Gói dịch vụ</th>
+                                        <th>Phân loại</th>
+                                        <th>Đơn giá theo giờ</th>
+                                        <th>Giá ca chuẩn (2h)</th>
                                         <th>Trạng thái</th>
-                                        <th style="text-align: right;">Thao tác</th>
+                                        <th style="text-align: right;">Cấu hình đơn giá</th>
                                     </tr>
                                 </thead>
-                                <tbody>
+                                <tbody id="adminServicesTableBody">
                                     <tr>
-                                        <td><strong>#DV-01</strong></td>
-                                        <td><strong>Gói Ca Chăm Sóc & Thay Băng Vết Thương Tại Nhà</strong></td>
-                                        <td>1 - 2 giờ</td>
-                                        <td><strong style="color: var(--primary);">350.000đ</strong></td>
-                                        <td><strong>75%</strong> (262.500đ)</td>
-                                        <td><span class="badge-status badge-active">Đang mở đặt</span></td>
-                                        <td style="text-align: right;">
-                                            <button class="btn-action-sm btn-outline-sm"><i class="fa-solid fa-pen"></i> Sửa</button>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td><strong>#DV-02</strong></td>
-                                        <td><strong>Cho Thuê Bình Oxy 10L - 40L Kèm Dây Thở Tận Nhà</strong></td>
-                                        <td>Theo ngày</td>
-                                        <td><strong style="color: var(--primary);">200.000đ / ngày</strong></td>
-                                        <td>-</td>
-                                        <td><span class="badge-status badge-active">Đang mở đặt</span></td>
-                                        <td style="text-align: right;">
-                                            <button class="btn-action-sm btn-outline-sm"><i class="fa-solid fa-pen"></i> Sửa</button>
+                                        <td colspan="7" style="text-align:center;padding:24px;color:#94a3b8;">
+                                            <i class="fa-solid fa-spinner fa-spin"></i> Đang tải danh mục bảng giá dịch vụ...
                                         </td>
                                     </tr>
                                 </tbody>
@@ -817,6 +823,27 @@
                                 <div class="form-group-custom">
                                     <label>Bán kính di chuyển tối đa cho phép y tá nhận ca (km)</label>
                                     <input type="number" class="form-control-custom" value="15">
+                                </div>
+                            </div>
+
+                            <!-- CHÍNH SÁCH CHIẾT KHẤU ĐẶT THEO TUẦN / THÁNG (ĐỒNG BỘ SANG KHÁCH HÀNG) -->
+                            <div style="margin-top: 10px; margin-bottom: 16px; padding: 14px 16px; background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 12px;">
+                                <div style="font-weight: 800; color: #166534; font-size: 14px; margin-bottom: 10px; display: flex; align-items: center; gap: 8px;">
+                                    <i class="fa-solid fa-tags" style="color: #16a34a;"></i> Chính Sách Chiết Khấu Đặt Dài Hạn (Đồng bộ sang Khách Hàng)
+                                </div>
+                                <div class="form-grid-3">
+                                    <div class="form-group-custom" style="margin-bottom:0;">
+                                        <label>Giảm giá đặt Theo Tuần (%) *</label>
+                                        <input type="number" id="cfgDiscountWeek" class="form-control-custom" value="8" min="0" max="50" required>
+                                    </div>
+                                    <div class="form-group-custom" style="margin-bottom:0;">
+                                        <label>Giảm giá đặt Theo Tháng (%) *</label>
+                                        <input type="number" id="cfgDiscountMonth" class="form-control-custom" value="15" min="0" max="50" required>
+                                    </div>
+                                    <div class="form-group-custom" style="margin-bottom:0;">
+                                        <label>Giảm giá từ 3 - 6 ngày (%) *</label>
+                                        <input type="number" id="cfgDiscountTier3" class="form-control-custom" value="5" min="0" max="50" required>
+                                    </div>
                                 </div>
                             </div>
 
@@ -881,34 +908,54 @@
     </div>
 </div>
 
-<!-- Modal Add Service -->
+<!-- Modal Cấu Hình & Cập Nhật Bảng Giá Dịch Vụ -->
 <div id="addServiceModal" class="portal-modal">
     <div class="modal-content-card">
         <div class="modal-header-bar">
-            <h3><i class="fa-solid fa-plus" style="color: var(--primary);"></i> Thêm Gói Dịch Vụ Y Tế Mới</h3>
+            <h3 id="serviceModalTitle"><i class="fa-solid fa-hand-holding-medical" style="color: var(--primary);"></i> Cấu Hình Bảng Giá Dịch Vụ Y Tế</h3>
             <button class="modal-close-btn" onclick="closeModal('addServiceModal')">✕</button>
         </div>
-        <form onsubmit="submitAddService(event)">
+        <form onsubmit="submitSaveService(event)">
+            <input type="hidden" id="serviceId">
             <div class="modal-body-scroll">
                 <div class="form-group-custom">
-                    <label>Tên gói dịch vụ y tế *</label>
-                    <input type="text" id="serviceName" class="form-control-custom" placeholder="Ví dụ: Chăm sóc Mẹ & Bé Sau Sinh Chuẩn Y Khoa" required>
+                    <label>Tên kỹ thuật / gói dịch vụ y tế *</label>
+                    <input type="text" id="serviceName" class="form-control-custom" placeholder="Ví dụ: Thay băng & cắt chỉ" required>
                 </div>
 
                 <div class="form-grid-2">
                     <div class="form-group-custom">
-                        <label>Giá niêm yết (VNĐ) *</label>
-                        <input type="text" id="servicePrice" class="form-control-custom" placeholder="450.000đ" required>
+                        <label>Đơn giá theo giờ (VNĐ/h) * <small style="color:#0284c7;font-weight:700;">(Tính khi chọn Giờ tự do)</small></label>
+                        <input type="number" id="serviceHourlyRate" class="form-control-custom" placeholder="Ví dụ: 120000" step="5000" required>
                     </div>
                     <div class="form-group-custom">
-                        <label>Thời lượng thực hiện *</label>
-                        <input type="text" id="serviceDuration" class="form-control-custom" placeholder="2 - 3 giờ" required>
+                        <label>Giá trọn gói ca chuẩn (VNĐ) * <small style="color:#10b981;font-weight:700;">(Tính cho Ca 2h)</small></label>
+                        <input type="number" id="servicePrice" class="form-control-custom" placeholder="Ví dụ: 250000" step="5000" required>
                     </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group-custom">
+                        <label>Phân loại dịch vụ</label>
+                        <select id="serviceCategory" class="form-control-custom">
+                            <option value="NURSE_SKILL">Kỹ thuật điều dưỡng tại nhà</option>
+                            <option value="MAIN_SERVICE">Gói dịch vụ chính</option>
+                        </select>
+                    </div>
+                    <div class="form-group-custom">
+                        <label>Tỷ lệ thù lao Điều dưỡng (%)</label>
+                        <input type="number" id="serviceCommission" class="form-control-custom" value="75" min="50" max="95">
+                    </div>
+                </div>
+
+                <div class="form-group-custom">
+                    <label>Mô tả ngắn kỹ thuật / vật tư tiêu chuẩn</label>
+                    <input type="text" id="serviceShortDesc" class="form-control-custom" placeholder="Bao gồm: gạc vô trùng, dung dịch sát khuẩn, panh kéo...">
                 </div>
             </div>
             <div class="modal-footer-bar">
                 <button type="button" class="btn-secondary" onclick="closeModal('addServiceModal')">Hủy</button>
-                <button type="submit" class="btn-primary"><i class="fa-solid fa-plus"></i> Lưu dịch vụ</button>
+                <button type="submit" class="btn-primary"><i class="fa-solid fa-floppy-disk"></i> Lưu & Đồng bộ sang Khách hàng</button>
             </div>
         </form>
     </div>
@@ -957,8 +1004,8 @@
     </div>
 </div>
 
-<script src="/js/user/data.js"></script>
-<script src="/js/portal.js"></script>
-<script src="/js/admin/admin.js"></script>
+<script th:src="@{/js/customer/data.js(v=${v})}" src="/js/customer/data.js"></script>
+<script th:src="@{/js/core-ui.js(v=${v})}" src="/js/core-ui.js"></script>
+<script th:src="@{/js/admin/admin.js(v=${v})}" src="/js/admin/admin.js"></script>
 </body>
 </html>

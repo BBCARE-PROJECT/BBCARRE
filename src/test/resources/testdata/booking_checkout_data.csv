@@ -1,0 +1,6 @@
+tcId,receiverName,phone,address,expectedResult,expectedMessage
+TC-CHECKOUT-001,Nguyễn Văn An,0908786168,Lô 02 Hoàng Trung Thông Đà Nẵng,SUCCESS,
+TC-CHECKOUT-002,,0908786168,Lô 02 Hoàng Trung Thông Đà Nẵng,FAIL,Vui lòng nhập Họ và tên người nhận hàng!
+TC-CHECKOUT-003,Nguyễn Văn An,,Lô 02 Hoàng Trung Thông Đà Nẵng,FAIL,Vui lòng nhập Số điện thoại nhận hàng!
+TC-CHECKOUT-004,Nguyễn Văn An,0908786168,,FAIL,Vui lòng nhập Địa chỉ giao hàng tận nơi!
+TC-CHECKOUT-005,Nguyễn Văn An,123,Lô 02 Hoàng Trung Thông Đà Nẵng,FAIL,Số điện thoại phải gồm 10 số và bắt đầu bằng số 0!

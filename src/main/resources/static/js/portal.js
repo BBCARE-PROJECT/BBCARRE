@@ -1,3 +1,298 @@
+function resolveExactShiftDisplay(rawSlot, appt, day) {
+  if (appt && appt.customStartTime && appt.customEndTime) {
+    return appt.customStartTime + " – " + appt.customEndTime;
+  }
+  if (day && day.customStartTime && day.customEndTime) {
+    return day.customStartTime + " – " + day.customEndTime;
+  }
+
+  const str = String(rawSlot || (day && day.slot) || (appt && (appt.timeRange || appt.time || appt.timeSlot || appt.duration)) || "").trim();
+  if (!str) return "07:00 – 12:00";
+
+  // Kiểm tra nếu là khóa trong SHIFTS_DATA
+  if (typeof SHIFTS_DATA !== "undefined" && SHIFTS_DATA[str]) {
+    const s = SHIFTS_DATA[str];
+    return s.timeRange ? s.timeRange : s.name;
+  }
+  if (appt && appt.shiftKey && typeof SHIFTS_DATA !== "undefined" && SHIFTS_DATA[appt.shiftKey]) {
+    const s = SHIFTS_DATA[appt.shiftKey];
+    return s.timeRange ? s.timeRange : s.name;
+  }
+
+  // Kiểm tra nếu chuỗi đã chứa giờ HH:MM - HH:MM
+  const matchHours = str.match(/(\d{1,2}:\d{2})\s*[-–—]\s*(\d{1,2}:\d{2})/);
+  if (matchHours) {
+    return matchHours[1] + " – " + matchHours[2];
+  }
+
+  const lower = str.toLowerCase();
+  if (lower.includes("24h") || lower.includes("24/24") || lower.includes("trọn gói")) {
+    return "24/24 Giờ";
+  }
+
+  // Nếu chỉ lưu tên buổi (Ca Sáng, Ca Chiều...) thì quy đổi giờ chuẩn xác không kèm tên ca
+  if (lower.includes("sáng") || lower.includes("sang")) {
+    return "07:00 – 12:00";
+  }
+  if (lower.includes("chiều") || lower.includes("chieu")) {
+    return "13:00 – 18:00";
+  }
+  if (lower.includes("tối") || lower.includes("toi")) {
+    return "18:00 – 23:00";
+  }
+  if (lower.includes("đêm") || lower.includes("dem")) {
+    return "19:00 – 07:00";
+  }
+  if (lower.includes("ngày") || lower.includes("ngay")) {
+    return "07:00 – 19:00";
+  }
+
+  return str.replace(/\s*\([^)]*\)/g, "").trim() || str;
+}
+if (typeof window !== "undefined") {
+  window.resolveExactShiftDisplay = resolveExactShiftDisplay;
+}
+function normalizeProductImageUrl(rawUrl) {
+    if (!rawUrl || typeof rawUrl !== 'string') return '';
+    let url = rawUrl.trim();
+    const driveMatch = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) || url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+    if (driveMatch && driveMatch[1]) {
+        return 'https://lh3.googleusercontent.com/d/' + driveMatch[1];
+    }
+    const googleSearchMatch = url.match(/[?&]imgurl=([^&]+)/);
+    if (googleSearchMatch && googleSearchMatch[1]) {
+        try {
+            return decodeURIComponent(googleSearchMatch[1]);
+        } catch(e) {
+            return googleSearchMatch[1];
+        }
+    }
+    return url;
+}
+window.normalizeProductImageUrl = normalizeProductImageUrl;
+
+function isShiftDateTimePassed(dateStr, timeSlotStr) {
+    if (!dateStr) return false;
+    const now = new Date();
+    const todayStr = now.toISOString().split('T')[0];
+    if (dateStr < todayStr) return true;
+    if (dateStr > todayStr) return false;
+
+    if (!timeSlotStr) return false;
+    const slotLower = timeSlotStr.toLowerCase();
+    let endHour = 23;
+    let endMin = 59;
+
+    if (slotLower.includes('-')) {
+        const parts = slotLower.split('-');
+        if (parts.length > 1) {
+            const right = parts[1].replace(/[^0-9:]/g, '').trim();
+            if (right.includes(':')) {
+                const [h, m] = right.split(':').map(Number);
+                if (!isNaN(h) && !isNaN(m)) {
+                    endHour = h;
+                    endMin = m;
+                }
+            }
+        }
+    } else if (slotLower.includes('sáng')) {
+        endHour = 12; endMin = 0;
+    } else if (slotLower.includes('chiều')) {
+        endHour = 17; endMin = 30;
+    } else if (slotLower.includes('tối')) {
+        endHour = 21; endMin = 0;
+    }
+
+    const currentHour = now.getHours();
+    const currentMin = now.getMinutes();
+    if (currentHour > endHour || (currentHour === endHour && currentMin >= endMin)) {
+        return true;
+    }
+    return false;
+}
+window.isShiftDateTimePassed = isShiftDateTimePassed;
+
+// ==========================================================================
+// ĐỒNG BỘ LỊCH HẸN CA TRỰC TRỰC TIẾP TỪ SPRING BOOT / SQL SERVER
+// ==========================================================================
+let hasFetchedBackendAppointments = false;
+async function syncStaffAppointmentsFromBackend() {
+    try {
+        const res = await fetch('/api/appointments');
+        if (res.ok) {
+            const apiList = await res.json();
+            if (Array.isArray(apiList)) {
+                // Xóa bỏ các ca test đã bị xóa khỏi backend
+                const apiCodes = new Set(apiList.map(a => a.code ? (a.code.startsWith('#') ? a.code : '#' + a.code) : ('#BK-' + a.id)));
+                STAFF_APPOINTMENTS_DATA = STAFF_APPOINTMENTS_DATA.filter(sa => {
+                    if (Number(sa.id) >= 500 && Number(sa.id) <= 650) return true; // ca mock gốc
+                    return apiCodes.has(sa.code) || (sa.parentCode && apiCodes.has(sa.parentCode));
+                });
+
+                apiList.forEach(a => {
+                    const aptCode = a.code ? (a.code.startsWith('#') ? a.code : '#' + a.code) : ('#BK-' + a.id);
+                    
+                    let scheduleDays = [];
+                    if (a.scheduleDaysJson) {
+                        try {
+                            const parsed = JSON.parse(a.scheduleDaysJson);
+                            if (Array.isArray(parsed) && parsed.length > 0) {
+                                scheduleDays = parsed;
+                            }
+                        } catch(e) {}
+                    }
+
+                    if (scheduleDays.length > 1) {
+                        // Tách từng buổi của gói theo tuần / nhiều ngày để hiển thị đúng từng ngày trong Staff
+                        scheduleDays.forEach((sd, idx) => {
+                            const shiftDate = sd.date || a.appointmentDate;
+                            const shiftSlot = sd.slot || a.timeSlot;
+                            const shiftCode = `${aptCode} (Buổi ${idx+1}/${scheduleDays.length})`;
+                            const shiftId = `${a.id}_day_${idx+1}`;
+                            
+                            const isPassed = isShiftDateTimePassed(shiftDate, shiftSlot);
+                            const isCancelled = a.status && a.status.toLowerCase() === 'cancelled';
+                            const isCompleted = isPassed || (a.status && a.status.toLowerCase() === 'completed') || sd.status === 'COMPLETED';
+                            const isCancelRequested = a.status && (a.status.toLowerCase() === 'cancel_requested' || a.status.toLowerCase() === 'cancelrequested');
+
+                            const nurseObj = a.nurse;
+                            const rawNurseId = (nurseObj && nurseObj.id) ? nurseObj.id : (a.nurseId || '');
+                            const rawNurseName = (nurseObj && (nurseObj.fullName || nurseObj.name)) ? (nurseObj.fullName || nurseObj.name) : (a.nurseName || '');
+                            const hasNurseAssigned = (rawNurseId && rawNurseId !== 'none' && rawNurseId !== '') || (rawNurseName && rawNurseName !== 'Chưa phân công' && rawNurseName !== '');
+
+                            let shiftStatus = 'pending';
+                            if (isCancelRequested) {
+                                shiftStatus = 'cancel_requested';
+                            } else if (isCancelled) {
+                                shiftStatus = 'cancelled';
+                            } else if (isCompleted) {
+                                shiftStatus = 'completed';
+                            } else if (hasNurseAssigned) {
+                                shiftStatus = 'busy';
+                            } else {
+                                shiftStatus = 'pending';
+                            }
+
+                            const assignedNurseKey = hasNurseAssigned ? (rawNurseId || 'hong') : 'none';
+                            let assignedNurseName = hasNurseAssigned ? (rawNurseName || 'ĐD. Nguyễn Thị Ánh Hồng') : 'Chưa phân công';
+                            if (hasNurseAssigned && (!rawNurseName || rawNurseName === 'Chưa phân công')) {
+                                const fn = STAFF_NURSES_LIST.find(n => n.key === assignedNurseKey || n.id === assignedNurseKey);
+                                if (fn) assignedNurseName = fn.name;
+                            }
+
+                            const existing = STAFF_APPOINTMENTS_DATA.find(x => x.id === shiftId || x.code === shiftCode);
+                            const mapped = {
+                                id: shiftId,
+                                rawId: a.id,
+                                code: shiftCode,
+                                parentCode: aptCode,
+                                patient: a.patientName || 'Khách hàng BBCare',
+                                phone: a.patientPhone || '0905 123 456',
+                                address: a.patientAddress || 'Đà Nẵng',
+                                service: `${a.serviceName || 'Chăm sóc y tế tại nhà'} (Gói ${scheduleDays.length} buổi)`,
+                                nurseKey: assignedNurseKey,
+                                nurseName: assignedNurseName,
+                                date: shiftDate,
+                                slot: shiftSlot,
+                                status: shiftStatus,
+                                statusText: (shiftStatus === 'completed') ? 'Đã hoàn thành' : ((shiftStatus === 'cancelled') ? 'Đã hủy' : (hasNurseAssigned ? 'Đã gán Y tá' : 'Chờ điều phối')),
+                                rating: (shiftStatus === 'completed' && a.rating && a.rating > 0) ? a.rating : null,
+                                review: (shiftStatus === 'completed') ? (a.review || null) : null,
+                                refundAmount: a.refundAmount,
+                                refundBankName: a.refundBankName,
+                                refundAccountNumber: a.refundAccountNumber,
+                                refundAccountHolder: a.refundAccountHolder,
+                                refundQrImage: a.refundQrImage,
+                                refundStatus: a.refundStatus,
+                                refundedAt: a.refundedAt,
+                                refundNote: a.refundNote,
+                                cancelReason: a.cancelReason || a.nurseCancelReason,
+                                dayIndex: idx + 1,
+                                totalDays: scheduleDays.length
+                            };
+
+                            if (!existing) {
+                                STAFF_APPOINTMENTS_DATA.unshift(mapped);
+                            } else {
+                                Object.assign(existing, mapped);
+                            }
+                        });
+                    } else {
+                        // Ca đơn 1 buổi
+                        const isPassed = isShiftDateTimePassed(a.appointmentDate, a.timeSlot);
+                        const isCancelled = a.status && a.status.toLowerCase() === 'cancelled';
+                        const isCompleted = isPassed || (a.status && a.status.toLowerCase() === 'completed');
+                        const isCancelRequested = a.status && (a.status.toLowerCase() === 'cancel_requested' || a.status.toLowerCase() === 'cancelrequested');
+
+                        const nurseObj = a.nurse;
+                        const rawNurseId = (nurseObj && nurseObj.id) ? nurseObj.id : (a.nurseId || '');
+                        const rawNurseName = (nurseObj && (nurseObj.fullName || nurseObj.name)) ? (nurseObj.fullName || nurseObj.name) : (a.nurseName || '');
+                        const hasNurseAssigned = (rawNurseId && rawNurseId !== 'none' && rawNurseId !== '') || (rawNurseName && rawNurseName !== 'Chưa phân công' && rawNurseName !== '');
+
+                        let mappedStatus = 'pending';
+                        if (isCancelRequested) {
+                            mappedStatus = 'cancel_requested';
+                        } else if (isCancelled) {
+                            mappedStatus = 'cancelled';
+                        } else if (isCompleted) {
+                            mappedStatus = 'completed';
+                        } else if (hasNurseAssigned) {
+                            mappedStatus = 'busy';
+                        } else {
+                            mappedStatus = 'pending';
+                        }
+
+                        const assignedNurseKey = hasNurseAssigned ? (rawNurseId || 'hong') : 'none';
+                        let assignedNurseName = hasNurseAssigned ? (rawNurseName || 'ĐD. Nguyễn Thị Ánh Hồng') : 'Chưa phân công';
+                        if (hasNurseAssigned && (!rawNurseName || rawNurseName === 'Chưa phân công')) {
+                            const fn = STAFF_NURSES_LIST.find(n => n.key === assignedNurseKey || n.id === assignedNurseKey);
+                            if (fn) assignedNurseName = fn.name;
+                        }
+                        
+                        const existing = STAFF_APPOINTMENTS_DATA.find(x => x.code === aptCode || x.code === a.code || String(x.id) === String(a.id));
+                        const mapped = {
+                            id: a.id,
+                            rawId: a.id,
+                            code: aptCode,
+                            parentCode: aptCode,
+                            patient: a.patientName || 'Khách hàng BBCare',
+                            phone: a.patientPhone || '0905 123 456',
+                            address: a.patientAddress || 'Đà Nẵng',
+                            service: a.serviceName || 'Chăm sóc y tế tại nhà',
+                            nurseKey: assignedNurseKey,
+                            nurseName: assignedNurseName,
+                            date: a.appointmentDate,
+                            slot: a.timeSlot,
+                            status: mappedStatus,
+                            statusText: (mappedStatus === 'completed') ? 'Đã hoàn thành' : ((mappedStatus === 'cancelled') ? 'Đã hủy' : (hasNurseAssigned ? 'Đã gán Y tá' : 'Chờ điều phối')),
+                            rating: (mappedStatus === 'completed' && a.rating && a.rating > 0) ? a.rating : null,
+                            review: (mappedStatus === 'completed') ? (a.review || null) : null,
+                            refundAmount: a.refundAmount,
+                            refundBankName: a.refundBankName,
+                            refundAccountNumber: a.refundAccountNumber,
+                            refundAccountHolder: a.refundAccountHolder,
+                            refundQrImage: a.refundQrImage,
+                            refundStatus: a.refundStatus,
+                            refundedAt: a.refundedAt,
+                            refundNote: a.refundNote,
+                            cancelReason: a.cancelReason || a.nurseCancelReason
+                        };
+
+                        if (!existing) {
+                            STAFF_APPOINTMENTS_DATA.unshift(mapped);
+                        } else {
+                            Object.assign(existing, mapped);
+                        }
+                    }
+                });
+                renderAppointmentsTable();
+            }
+        }
+    } catch(err) {
+        console.warn('Lỗi kết nối API lịch hẹn /api/appointments:', err);
+    }
+}
+
 /**
  * BBCare Homecare - Bộ máy điều hành các Cổng: Điều Dưỡng, Nhân Viên Vận Hành, Quản Trị
  */
@@ -39,15 +334,24 @@ function openModal(modalId) {
     const modal = document.getElementById(modalId);
     if (modal) {
         modal.classList.add('active');
+        modal.style.display = 'flex';
+        modal.style.visibility = 'visible';
+        modal.style.opacity = '1';
+        modal.style.zIndex = '99999';
     }
 }
+window.openModal = openModal;
 
 function closeModal(modalId) {
     const modal = document.getElementById(modalId);
     if (modal) {
         modal.classList.remove('active');
+        modal.style.display = 'none';
+        modal.style.visibility = '';
+        modal.style.opacity = '';
     }
 }
+window.closeModal = closeModal;
 
 // Tab navigation
 function switchTab(tabId, el) {
@@ -57,6 +361,16 @@ function switchTab(tabId, el) {
     const target = document.getElementById(tabId);
     if (target) {
         target.classList.add('active');
+        if (tabId === 'tab-inventory' && typeof syncStaffInventoryFromBackend === 'function') {
+            syncStaffInventoryFromBackend();
+        }
+        if (tabId === 'tab-equipment-orders') {
+            if (typeof renderStaffEquipmentOrdersTable === 'function') renderStaffEquipmentOrdersTable();
+            if (typeof syncStaffEquipmentOrdersFromBackend === 'function') syncStaffEquipmentOrdersFromBackend();
+        }
+        if (tabId === 'tab-equipment-return') {
+            if (typeof renderStaffEquipmentReturnTable === 'function') renderStaffEquipmentReturnTable();
+        }
     }
 
     if (el) {
@@ -75,6 +389,15 @@ function switchTab(tabId, el) {
 
     const sidebar = document.querySelector('.portal-sidebar');
     if (sidebar) sidebar.classList.remove('open');
+
+    // Tự động cuộn lên đầu trang khi đổi tab để tránh giao diện bị lệch / khoảng trắng lớn đè lên
+    window.scrollTo({ top: 0, behavior: 'instant' });
+    const portalMain = document.querySelector('.portal-main');
+    if (portalMain) portalMain.scrollTop = 0;
+    const sidebarNav = document.querySelector('.sidebar-nav-container');
+    if (sidebarNav) sidebarNav.scrollLeft = 0;
+    const sidebarEl = document.querySelector('.portal-sidebar');
+    if (sidebarEl) sidebarEl.scrollLeft = 0;
 }
 
 // Mobile sidebar toggle
@@ -87,9 +410,12 @@ function toggleSidebar() {
 
 // Logout
 function logoutPortal(roleName) {
-    if (confirm(`Bạn có chắc chắn muốn đăng xuất khỏi Cổng ${roleName}?`)) {
+    if (confirm(`B?n c? ch?c ch?n mu?n ??ng xu?t kh?i C?ng ${roleName}?`)) {
         localStorage.removeItem('bbcare_role');
-        window.location.href = 'login.html';
+        localStorage.removeItem('bbcare_logged_in');
+        localStorage.removeItem('bbcare_user_name');
+        localStorage.removeItem('bbcare_user_email');
+        window.location.href = '/login';
     }
 }
 
@@ -107,34 +433,56 @@ window.addEventListener('click', function(e) {
 
 function acceptBooking(requestId, patientName) {
     if (confirm(`Bạn có chắc chắn muốn TIẾP NHẬN ca trực của bệnh nhân ${patientName}?`)) {
-        const row = document.getElementById(`request-row-${requestId}`);
+        const row = document.getElementById(`request-row-${requestId}`) || document.getElementById(`request-row-client-${requestId}`);
         if (row) {
             row.style.display = 'none';
         }
-        showToast(`Đã tiếp nhận thành công ca trực #${requestId} (${patientName})!`, 'success');
+
+        // 1. Cập nhật vào cơ sở dữ liệu lịch hẹn chung của khách hàng (bbcare_appointments_db)
+        try {
+            const raw = localStorage.getItem('bbcare_appointments_db');
+            if (raw) {
+                const list = JSON.parse(raw);
+                const apt = list.find(x => x.code === requestId || ('#' + x.code) === requestId || String(x.code).includes(requestId)) || list.find(x => x.patientName === patientName);
+                if (apt) {
+                    apt.status = 'CONFIRMED';
+                    apt.statusText = 'ĐD. Nguyễn Thị Ánh Hồng đã tiếp nhận ca & đang chuẩn bị dụng cụ';
+                    apt.nurseId = 'hong';
+                    apt.nurseName = 'ĐD. Nguyễn Thị Ánh Hồng';
+                    localStorage.setItem('bbcare_appointments_db', JSON.stringify(list));
+                }
+            }
+        } catch(e) { console.warn(e); }
+
+        // 2. Cập nhật vào kho dữ liệu điều phối của Staff (STAFF_APPOINTMENTS_DATA)
+        if (typeof STAFF_APPOINTMENTS_DATA !== 'undefined' && Array.isArray(STAFF_APPOINTMENTS_DATA)) {
+            let staffApt = STAFF_APPOINTMENTS_DATA.find(a => String(a.id) === String(requestId) || a.code === requestId || a.patient === patientName);
+            if (staffApt) {
+                staffApt.status = 'busy';
+                staffApt.nurseKey = 'hong';
+                staffApt.nurseName = 'ĐD. Nguyễn Thị Ánh Hồng';
+            }
+            try {
+                localStorage.setItem('bbcare_staff_appointments', JSON.stringify(STAFF_APPOINTMENTS_DATA));
+            } catch(_) {}
+        }
+
+        showToast(`Đã tiếp nhận thành công ca trực #${requestId} (${patientName})! Thông báo đã gửi tới gia đình bệnh nhân.`, 'success');
         updateRequestBadge(-1);
+
+        // Phát tín hiệu cập nhật liên thông qua các tab
+        if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+            try {
+                window.dispatchEvent(new CustomEvent('bbcare_shift_accepted', { detail: { requestId, patientName } }));
+            } catch(_) {}
+        }
     }
 }
 
-function openRejectModal(requestId, patientName) {
-    document.getElementById('rejectModalRequestId').value = requestId;
-    document.getElementById('rejectModalPatientName').innerText = patientName;
-    openModal('rejectBookingModal');
+function openRejectModal(requestId, patientName, code) {
+    openNurseCancelShiftModal(requestId, patientName, code);
 }
 
-function submitRejectBooking(e) {
-    e.preventDefault();
-    const reqId = document.getElementById('rejectModalRequestId').value;
-    const reason = document.getElementById('rejectReason').value;
-    
-    const row = document.getElementById(`request-row-${reqId}`);
-    if (row) {
-        row.style.display = 'none';
-    }
-    closeModal('rejectBookingModal');
-    showToast(`Đã từ chối ca trực #${reqId}. Lý do: ${reason}. Hệ thống sẽ điều phối y tá khác.`, 'warning');
-    updateRequestBadge(-1);
-}
 
 function updateRequestBadge(delta) {
     const badges = document.querySelectorAll('.request-count-badge');
@@ -238,6 +586,20 @@ function confirmCompleteTodayShift(shiftId, patientName) {
 
     try {
         localStorage.setItem('bbcare_shift_completed_' + shiftId, 'true');
+        const raw = localStorage.getItem('bbcare_appointments_db');
+        if (raw) {
+            const list = JSON.parse(raw);
+            const appt = list.find(x => x.code === shiftId || ('#' + x.code) === shiftId || String(x.code).includes(shiftId)) || list[0];
+            if (appt) {
+                appt.status = 'COMPLETED';
+                appt.statusText = 'Ca trực đã hoàn thành';
+                if (appt.scheduleDays && appt.scheduleDays.length > 0) {
+                    appt.scheduleDays[0].status = 'COMPLETED';
+                    appt.scheduleDays[0].statusText = 'Đã hoàn thành';
+                }
+                localStorage.setItem('bbcare_appointments_db', JSON.stringify(list));
+            }
+        }
     } catch(err) {
         console.warn(err);
     }
@@ -451,9 +813,17 @@ const STANDARD_TIME_SLOTS = [
     '17:00 - 19:00 (Tối)'
 ];
 
+let staffCurrentDateFilter = 'all';
+
 function setAppointmentQuickDate(type) {
     const input = document.getElementById('appointmentDateFilter');
     if (!input) return;
+    if (type === 'all') {
+        input.value = '';
+        staffCurrentDateFilter = 'all';
+        renderAppointmentsTable();
+        return;
+    }
     const now = new Date();
     if (type === 'tomorrow') {
         now.setDate(now.getDate() + 1);
@@ -462,10 +832,12 @@ function setAppointmentQuickDate(type) {
     const mm = String(now.getMonth() + 1).padStart(2, '0');
     const dd = String(now.getDate()).padStart(2, '0');
     input.value = `${yyyy}-${mm}-${dd}`;
+    staffCurrentDateFilter = input.value;
     renderAppointmentsTable();
 }
 
 function filterAppointmentsByDate(dateStr) {
+    staffCurrentDateFilter = (dateStr && dateStr.trim()) ? dateStr.trim() : 'all';
     renderAppointmentsTable();
 }
 
@@ -478,11 +850,138 @@ function filterAppointmentsByStatus(status) {
 }
 
 function renderAppointmentsTable() {
+
+    if (!hasFetchedBackendAppointments) {
+        hasFetchedBackendAppointments = true;
+        syncStaffAppointmentsFromBackend();
+    }
+
     const tbody = document.getElementById('appointmentListTableBody');
     if (!tbody) return;
 
+    // Tự động đồng bộ các ca đặt mới từ Khách Hàng vào STAFF_APPOINTMENTS_DATA
+    try {
+        const raw = localStorage.getItem('bbcare_appointments_db');
+        if (raw) {
+            const clientAppts = JSON.parse(raw);
+            if (Array.isArray(clientAppts)) {
+                clientAppts.forEach((ca, idx) => {
+                    const aptCode = ca.code ? (ca.code.startsWith('#') ? ca.code : '#' + ca.code) : ('#BK-C' + idx);
+                    
+                    const hasValidRating = (typeof ca.rating === 'number' && ca.rating > 0);
+                    const clientRating = hasValidRating ? ca.rating : null;
+                    const clientReview = hasValidRating ? (ca.review || 'Khách đã đánh giá dịch vụ.') : (ca.review || null);
+
+                    const hasClientNurse = ((ca.nurseId && ca.nurseId !== 'none' && ca.nurseId !== '') || (ca.nurseName && ca.nurseName !== 'Chưa phân công' && ca.nurseName !== ''));
+
+                    let mappedStatus = 'pending';
+                    if (ca.status && ca.status.toUpperCase() === 'COMPLETED') mappedStatus = 'completed';
+                    else if (ca.status && ca.status.toUpperCase() === 'CANCELLED') mappedStatus = 'cancelled';
+                    else if (ca.status && (ca.status.toUpperCase() === 'CANCEL_REQUESTED' || ca.status === 'cancel_requested')) mappedStatus = 'cancel_requested';
+                    else if (hasClientNurse) mappedStatus = 'busy';
+                    else mappedStatus = 'pending';
+
+                    const resolvedNurseKey = hasClientNurse ? (ca.nurseId || 'hong') : 'none';
+                    let resolvedNurseName = hasClientNurse ? (ca.nurseName || 'ĐD. Nguyễn Thị Ánh Hồng') : 'Chưa phân công';
+                    if (hasClientNurse && (!ca.nurseName || ca.nurseName === 'Chưa phân công')) {
+                        const fn = STAFF_NURSES_LIST.find(n => n.key === resolvedNurseKey || n.id === resolvedNurseKey);
+                        if (fn) resolvedNurseName = fn.name;
+                    }
+
+                    if (ca.scheduleDays && ca.scheduleDays.length > 1) {
+                        ca.scheduleDays.forEach((sd, sIdx) => {
+                            const sDate = sd.date || ca.dateStr;
+                            const sSlot = sd.slot || ca.timeRange || '08:00 - 10:30 (Sáng)';
+                            const sCode = `${aptCode} (Buổi ${sIdx+1}/${ca.scheduleDays.length})`;
+                            const sId = `${ca.code || ('client_' + idx)}_day_${sIdx+1}`;
+                            const isPassed = isShiftDateTimePassed(sDate, sSlot);
+                            let sStatus = isPassed ? 'completed' : mappedStatus;
+
+                            const existingShift = STAFF_APPOINTMENTS_DATA.find(sa => sa.id === sId || sa.code === sCode);
+                            const mappedShift = {
+                                id: sId,
+                                code: sCode,
+                                parentCode: aptCode,
+                                patient: ca.patientName || 'Khách hàng BBCare',
+                                phone: ca.nursePhone || '0905 123 456',
+                                address: ca.addr || 'Đà Nẵng',
+                                service: `${ca.service || 'Chăm sóc y tế tại nhà'} (Gói ${ca.scheduleDays.length} buổi)`,
+                                nurseKey: resolvedNurseKey,
+                                nurseName: resolvedNurseName,
+                                date: sDate,
+                                slot: sSlot,
+                                status: sStatus,
+                                statusText: (sStatus === 'completed') ? 'Đã hoàn thành' : ((sStatus === 'cancelled') ? 'Đã hủy' : (hasClientNurse ? 'Đã gán Y tá' : 'Chờ điều phối')),
+                                rating: (sStatus === 'completed') ? clientRating : null,
+                                review: (sStatus === 'completed') ? clientReview : null,
+                                complaint: ca.complaint || null,
+                                complaintCategory: ca.complaintCategory || null,
+                                hasComplaint: !!ca.hasComplaint
+                            };
+                            if (!existingShift) {
+                                STAFF_APPOINTMENTS_DATA.unshift(mappedShift);
+                            } else {
+                                Object.assign(existingShift, mappedShift);
+                            }
+                        });
+                    } else {
+                        const existing = STAFF_APPOINTMENTS_DATA.find(sa => sa.code === aptCode || sa.code === ca.code || String(sa.id) === String(ca.code));
+                        const isPassed = isShiftDateTimePassed(ca.dateStr, ca.timeRange);
+                        const sStatus = isPassed ? 'completed' : mappedStatus;
+
+                        if (!existing) {
+                            STAFF_APPOINTMENTS_DATA.unshift({
+                                id: ca.code || ('client_' + idx),
+                                code: aptCode,
+                                patient: ca.patientName || 'Khách hàng BBCare',
+                                phone: ca.nursePhone || '0905 123 456',
+                                address: ca.addr || 'Đà Nẵng',
+                                service: ca.service || 'Chăm sóc y tế tại nhà',
+                                nurseKey: resolvedNurseKey,
+                                nurseName: resolvedNurseName,
+                                date: ca.dateStr || '2026-10-12',
+                                slot: ca.timeRange || '08:00 - 10:30 (Sáng)',
+                                status: sStatus,
+                                statusText: (sStatus === 'completed') ? 'Đã hoàn thành' : ((sStatus === 'cancelled') ? 'Đã hủy' : (hasClientNurse ? 'Đã gán Y tá' : 'Chờ điều phối')),
+                                rating: (sStatus === 'completed') ? clientRating : null,
+                                review: (sStatus === 'completed') ? clientReview : null,
+                                complaint: ca.complaint || null,
+                                complaintCategory: ca.complaintCategory || null,
+                                hasComplaint: !!ca.hasComplaint
+                            });
+                        } else {
+                            existing.status = sStatus;
+                            existing.nurseKey = resolvedNurseKey;
+                            existing.nurseName = resolvedNurseName;
+                            existing.statusText = (sStatus === 'completed') ? 'Đã hoàn thành' : ((sStatus === 'cancelled') ? 'Đã hủy' : (hasClientNurse ? 'Đã gán Y tá' : 'Chờ điều phối'));
+                            if (clientRating) existing.rating = clientRating;
+                            if (clientReview) existing.review = clientReview;
+                            if (ca.complaint) existing.complaint = ca.complaint;
+                            if (ca.complaintCategory) existing.complaintCategory = ca.complaintCategory;
+                            if (ca.hasComplaint) existing.hasComplaint = ca.hasComplaint;
+                            if (ca.patientName) existing.patient = ca.patientName;
+                            if (ca.addr) existing.address = ca.addr;
+                            if (ca.dateStr) existing.date = ca.dateStr;
+                            if (ca.timeRange) existing.slot = ca.timeRange;
+                        }
+                    }
+                });
+            }
+        }
+    } catch(err) {
+        console.warn(err);
+    }
+
+    // Đảm bảo mọi ca chưa hoàn thành (hoặc chưa đánh giá) KHÔNG BAO GIỜ hiển thị điểm sao
+    STAFF_APPOINTMENTS_DATA.forEach(apt => {
+        if (apt.status !== 'completed') {
+            apt.rating = null;
+        }
+    });
+
     const dateInput = document.getElementById('appointmentDateFilter');
-    const selectedDate = dateInput ? dateInput.value : '2026-10-11';
+    let selectedDate = (typeof staffCurrentDateFilter !== 'undefined') ? staffCurrentDateFilter : (dateInput ? dateInput.value : 'all');
+    if (selectedDate === '') selectedDate = 'all';
 
     const searchInput = document.getElementById('appointmentSearchInput');
     const query = (searchInput ? searchInput.value : '').toLowerCase().trim();
@@ -496,11 +995,14 @@ function renderAppointmentsTable() {
     const cleanQuery = removeAccents(query);
 
     const filtered = STAFF_APPOINTMENTS_DATA.filter(apt => {
-        // Lọc theo ngày (nếu khớp ngày hoặc xem toàn bộ)
-        const matchDate = !selectedDate || apt.date === selectedDate;
+        // Lọc theo ngày chuẩn xác (hỗ trợ cả gói tuần từng ngày)
+        const matchDate = !selectedDate || selectedDate === "all" || apt.date === selectedDate;
         // Lọc trạng thái
         let matchStatus = true;
-        if (selectedStatus !== 'all') {
+        if (selectedStatus === 'refund_pending') {
+            const hasRefund = Number(apt.refundAmount || 0) > 0 || !!apt.refundAccountNumber || !!apt.refundQrImage;
+            matchStatus = (apt.status === 'cancelled' && hasRefund && apt.refundStatus !== 'REFUNDED');
+        } else if (selectedStatus !== 'all') {
             matchStatus = apt.status === selectedStatus;
         }
         // Lọc tìm kiếm
@@ -524,39 +1026,112 @@ function renderAppointmentsTable() {
         return;
     }
 
+    // Ưu tiên đẩy các ca có yêu cầu hủy (cancel_requested) lên ĐẦU DANH SÁCH
+    filtered.sort((a, b) => (b.status === 'cancel_requested' ? 1 : 0) - (a.status === 'cancel_requested' ? 1 : 0));
+
     tbody.innerHTML = filtered.map(apt => {
+        const isUnassigned = !apt.nurseKey || apt.nurseKey === 'none' || !apt.nurseName || apt.nurseName === 'Chưa phân công';
+
         let statusBadge = '';
-        if (apt.status === 'completed') {
+        if (apt.status === 'cancel_requested') {
+            statusBadge = '<span class="badge-status badge-danger" style="background:#fee2e2;color:#b91c1c;border:1.5px solid #f87171;font-weight:800;"><i class="fa-solid fa-triangle-exclamation"></i> Yêu cầu hủy</span>';
+        } else if (apt.status === 'cancelled') {
+            const hasRefund = Number(apt.refundAmount || 0) > 0 || !!apt.refundAccountNumber || !!apt.refundQrImage;
+            if (hasRefund && apt.refundStatus !== 'REFUNDED') {
+                const amtStr = apt.refundAmount ? Number(apt.refundAmount).toLocaleString('vi-VN') + 'đ' : '70%';
+                statusBadge = `<span class="badge-status" style="background:#fef3c7;color:#b45309;border:1.5px solid #fde68a;font-weight:800;font-size:11.5px;padding:3px 8px;display:inline-flex;align-items:center;gap:4px;"><i class="fa-solid fa-money-bill-transfer" style="color:#d97706;"></i> Chờ hoàn ${amtStr}</span>`;
+            } else if (apt.refundStatus === 'REFUNDED') {
+                statusBadge = `<span class="badge-status" style="background:#ecfdf5;color:#047857;border:1.5px solid #6ee7b7;font-weight:800;font-size:11.5px;padding:3px 8px;display:inline-flex;align-items:center;gap:4px;"><i class="fa-solid fa-circle-check" style="color:#10b981;"></i> Đã hoàn 70%</span>`;
+            } else {
+                statusBadge = '<span class="badge-status" style="background:#f1f5f9;color:#64748b;border:1px solid #cbd5e1;"><i class="fa-solid fa-ban"></i> Đã hủy</span>';
+            }
+        } else if (apt.status === 'completed') {
             statusBadge = '<span class="badge-status badge-completed"><i class="fa-solid fa-check"></i> Đã hoàn thành</span>';
-        } else if (apt.status === 'busy') {
-            statusBadge = '<span class="badge-status badge-confirmed"><i class="fa-solid fa-user-check"></i> Đã gán Y tá</span>';
-        } else {
+        } else if (isUnassigned) {
             statusBadge = '<span class="badge-status badge-pending"><i class="fa-solid fa-clock"></i> Chờ điều phối</span>';
+        } else {
+            statusBadge = '<span class="badge-status badge-confirmed"><i class="fa-solid fa-user-check"></i> Đã gán Y tá</span>';
         }
 
+        // Kiểm tra xem ca hẹn có khiếu nại hoặc đánh giá từ khách hàng không
+        const allFeedbacks = (typeof loadStoredFeedbacks === 'function') ? loadStoredFeedbacks() : (window.FEEDBACKS_DATABASE || []);
+        const cleanAptCode = (apt.code || '').replace(/#/g, '').trim();
+        const foundFb = allFeedbacks.find(f => {
+            if (!f.targetRef) return false;
+            const cleanT = f.targetRef.replace(/#/g, '').trim();
+            return cleanT.includes(cleanAptCode);
+        });
+
+        const hasComplaint = !!(
+            (foundFb && (foundFb.category?.includes('Khiếu nại') || foundFb.rating <= 3)) ||
+            apt.hasComplaint ||
+            apt.complaint
+        );
+        const complaintCategory = (foundFb ? foundFb.category : '') || apt.complaintCategory || 'Khiếu nại ca trực';
+        const complaintText = (foundFb ? foundFb.content : '') || apt.complaint || apt.review || '';
+        const effectiveRating = (foundFb && foundFb.rating) ? foundFb.rating : (apt.rating || null);
+        const effectiveReview = (foundFb && foundFb.content) ? foundFb.content : (apt.review || null);
+
         let ratingHtml = '';
-        if (apt.rating) {
+        if (hasComplaint) {
             ratingHtml = `
-                <div style="display: flex; align-items: center; gap: 4px; color: #f59e0b; font-weight: 800; font-size: 13px;">
-                    <span>${apt.rating.toFixed(1)}</span> <i class="fa-solid fa-star"></i>
-                </div>
-                <div style="font-size: 11px; color: #15803d; font-weight: 600; margin-top: 1px;" title="${apt.review || ''}">
-                    <i class="fa-solid fa-check"></i> Hài lòng
+                <div style="display:flex; flex-direction:column; gap:2px;">
+                    <span class="badge-status badge-danger" style="background:#fee2e2; color:#b91c1c; border:1px solid #f87171; font-size:10.5px; font-weight:800; padding:2px 6px; border-radius:6px; display:inline-flex; align-items:center; gap:3px; width:fit-content;" title="${(complaintCategory + ': ' + complaintText).replace(/"/g, '&quot;')}">
+                        <i class="fa-solid fa-triangle-exclamation"></i> ${complaintCategory.length > 13 ? complaintCategory.substring(0, 11) + '...' : complaintCategory}
+                    </span>
+                    ${effectiveRating ? `
+                        <div style="display: flex; align-items: center; gap: 3px; color: #f59e0b; font-weight: 800; font-size: 11.5px;">
+                            <span>${Number(effectiveRating).toFixed(1)}</span> <i class="fa-solid fa-star"></i>
+                        </div>
+                    ` : ''}
+                    <div style="font-size: 10.5px; color: #b91c1c; font-style: italic; max-width: 125px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${(complaintText || '').replace(/"/g, '&quot;')}">
+                        "${complaintText || 'Đã gửi khiếu nại'}"
+                    </div>
                 </div>
             `;
+        } else if (effectiveRating && effectiveRating > 0) {
+            ratingHtml = `
+                <div style="display: flex; align-items: center; gap: 4px; color: #f59e0b; font-weight: 800; font-size: 13px;">
+                    <span>${Number(effectiveRating).toFixed(1)}</span> <i class="fa-solid fa-star"></i>
+                </div>
+                <div style="font-size: 11px; color: #15803d; font-weight: 600; margin-top: 1px; max-width: 125px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;" title="${(effectiveReview || '').replace(/"/g, '&quot;')}">
+                    <i class="fa-solid fa-check"></i> ${effectiveReview ? (effectiveReview.length > 18 ? effectiveReview.substring(0, 16) + '...' : effectiveReview) : 'Hài lòng'}
+                </div>
+            `;
+        } else if (apt.status === 'completed') {
+            ratingHtml = `<span style="font-size: 11.5px; color: #64748b; font-style: italic;"><i class="fa-regular fa-star"></i> Chưa đánh giá</span>`;
         } else {
             ratingHtml = `<span style="font-size: 11.5px; color: var(--text-muted); font-style: italic;"><i class="fa-regular fa-clock"></i> Chưa diễn ra</span>`;
         }
-
-        const isUnassigned = apt.nurseKey === 'none' || apt.status === 'pending';
-
-        const actionButtonHtml = isUnassigned
-            ? `<button class="btn-action-sm btn-assign-sm" onclick="openChangeAppointmentModal('${apt.id}', '${apt.patient.replace(/['"]/g, '')}', '${apt.nurseKey}', '${apt.date}', '${apt.slot}')" title="Phân công điều dưỡng nhận ca này">
+        let actionButtonHtml = '';
+        if (apt.status === 'cancel_requested') {
+            actionButtonHtml = `<button class="btn-action-sm btn-danger-sm" style="background:#dc2626;border-color:#b91c1c;color:#fff;font-weight:800;padding:4px 9px;" onclick="openVerifyCancelModal('${apt.id}')" title="Xác thực yêu cầu hủy ca của Điều dưỡng">
+                   <i class="fa-solid fa-shield-halved"></i> Xác thực
+               </button>`;
+        } else if (apt.status === 'cancelled') {
+            const hasRefund = Number(apt.refundAmount || 0) > 0 || !!apt.refundAccountNumber || !!apt.refundQrImage;
+            if (hasRefund && apt.refundStatus !== 'REFUNDED') {
+                actionButtonHtml = `<button class="btn-action-sm btn-warning-sm" onclick="openStaffRefundModal('${apt.code || apt.id}')" style="background:linear-gradient(135deg, #f59e0b, #d97706);color:#fff;border:none;font-weight:800;padding:5px 12px;border-radius:8px;box-shadow:0 2px 6px rgba(245,158,11,0.3);display:inline-flex;align-items:center;gap:5px;cursor:pointer;" title="Bấm để xem Mã QR hoặc Số tài khoản nhận tiền của khách">
+                       <i class="fa-solid fa-money-bill-transfer"></i> Xem STK / Hoàn tiền
+                   </button>`;
+            } else if (apt.refundStatus === 'REFUNDED') {
+                actionButtonHtml = `<button class="btn-action-sm btn-outline-sm" onclick="openStaffRefundModal('${apt.code || apt.id}')" style="border:1.5px solid #6ee7b7;color:#047857;font-weight:750;padding:4px 10px;background:#f0fdf4;cursor:pointer;" title="Xem lại chi tiết đã hoàn tiền">
+                       <i class="fa-solid fa-receipt"></i> Đã chuyển tiền
+                   </button>`;
+            } else {
+                actionButtonHtml = `<button class="btn-action-sm btn-outline-sm" onclick="openChangeAppointmentModal('${apt.id}', '${apt.patient.replace(/['"]/g, '')}', '${apt.nurseKey}', '${apt.date}', '${apt.slot}')" title="Phân công lại điều dưỡng khác">
+                       <i class="fa-solid fa-rotate-right"></i> Đặt lại
+                   </button>`;
+            }
+        } else if (isUnassigned) {
+            actionButtonHtml = `<button class="btn-action-sm btn-assign-sm" onclick="openChangeAppointmentModal('${apt.id}', '${apt.patient.replace(/['"]/g, '')}', '${apt.nurseKey}', '${apt.date}', '${apt.slot}')" title="Phân công điều dưỡng nhận ca này">
                    <i class="fa-solid fa-user-plus"></i> Phân công
-               </button>`
-            : `<button class="btn-action-sm btn-primary-sm" onclick="openChangeAppointmentModal('${apt.id}', '${apt.patient.replace(/['"]/g, '')}', '${apt.nurseKey}', '${apt.date}', '${apt.slot}')" title="Chỉnh sửa ca trực / Đổi lịch">
+               </button>`;
+        } else {
+            actionButtonHtml = `<button class="btn-action-sm btn-primary-sm" onclick="openChangeAppointmentModal('${apt.id}', '${apt.patient.replace(/['"]/g, '')}', '${apt.nurseKey}', '${apt.date}', '${apt.slot}')" title="Chỉnh sửa ca trực / Đổi lịch">
                    <i class="fa-solid fa-pen-to-square"></i> Chỉnh sửa
                </button>`;
+        }
 
         return `
             <tr id="apt-row-${apt.id}">
@@ -578,6 +1153,7 @@ function renderAppointmentsTable() {
                     </strong>
                 </td>
                 <td class="apt-time-cell" style="white-space: nowrap;">
+                    ${(apt.dayIndex && apt.totalDays && apt.totalDays > 1) ? `<span style="display:inline-block;background:#e0f2fe;color:#0369a1;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:12px;margin-bottom:3px;"><i class="fa-solid fa-repeat"></i> Buổi ${apt.dayIndex}/${apt.totalDays}</span><br>` : ''}
                     <div style="font-weight: 700; color: #0284c7; font-size: 12px;"><i class="fa-regular fa-clock"></i> ${apt.slot}</div>
                     <div style="font-size: 11px; color: var(--text-muted);">${apt.date}</div>
                 </td>
@@ -589,7 +1165,90 @@ function renderAppointmentsTable() {
             </tr>
         `;
     }).join('');
+
+    renderStaffDashboardAppointments();
 }
+
+function renderStaffDashboardAppointments() {
+    const tbody = document.getElementById('staffDashboardAppointmentsTbody');
+    if (!tbody) return;
+
+    if (!STAFF_APPOINTMENTS_DATA || STAFF_APPOINTMENTS_DATA.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:24px;color:#94a3b8;">Không có lịch hẹn nào.</td></tr>`;
+        return;
+    }
+
+    const todayStr = '2026-10-14';
+    let list = STAFF_APPOINTMENTS_DATA.filter(a => a.status !== 'cancelled');
+    list.sort((a, b) => {
+        if (a.date === todayStr && b.date !== todayStr) return -1;
+        if (b.date === todayStr && a.date !== todayStr) return 1;
+        return (a.date || '').localeCompare(b.date || '');
+    });
+
+    const displayList = list.slice(0, 8);
+    if (displayList.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:24px;color:#94a3b8;">Hôm nay không có ca trực nào cần theo dõi.</td></tr>`;
+        return;
+    }
+
+    tbody.innerHTML = displayList.map(apt => {
+        const isUnassigned = !apt.nurseKey || apt.nurseKey === 'none' || !apt.nurseName || apt.nurseName === 'Chưa phân công';
+        let statusBadge = '';
+        if (apt.status === 'completed') {
+            statusBadge = '<span class="badge-status badge-completed"><i class="fa-solid fa-check"></i> Đã hoàn thành</span>';
+        } else if (apt.status === 'cancelled') {
+            statusBadge = '<span class="badge-status" style="background:#f1f5f9;color:#64748b;border:1px solid #cbd5e1;"><i class="fa-solid fa-ban"></i> Đã hủy</span>';
+        } else if (isUnassigned) {
+            statusBadge = '<span class="badge-status badge-pending"><i class="fa-solid fa-clock"></i> Chờ điều phối</span>';
+        } else {
+            statusBadge = '<span class="badge-status badge-confirmed"><i class="fa-solid fa-user-check"></i> Đã gán Y tá</span>';
+        }
+
+        const sessionBadge = (apt.dayIndex && apt.totalDays && apt.totalDays > 1) 
+            ? `<span style="display:inline-block;background:#e0f2fe;color:#0369a1;font-size:11px;font-weight:800;padding:2px 7px;border-radius:12px;margin-bottom:2px;"><i class="fa-solid fa-repeat"></i> Buổi ${apt.dayIndex}/${apt.totalDays}</span> ` 
+            : '';
+
+        return `
+            <tr id="dash-apt-row-${apt.id}">
+                <td style="font-weight:800;color:#0284c7;">${apt.code}</td>
+                <td>
+                    <strong>${apt.patient}</strong>
+                    <small style="display:block;color:var(--text-muted);">${apt.phone || ''} • ${apt.address || 'Đà Nẵng'}</small>
+                </td>
+                <td>
+                    <div style="font-size:12.5px;max-width:180px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${apt.service}">
+                        ${apt.service}
+                    </div>
+                </td>
+                <td class="apt-nurse-cell"><strong style="color:${(!apt.nurseKey || apt.nurseKey === 'none' || apt.nurseName === 'Chưa phân công') ? '#ef4444' : 'var(--primary)'};">${apt.nurseName || 'Chưa phân công'}</strong></td>
+                <td class="apt-time-cell">
+                    ${sessionBadge}
+                    <div style="font-weight:700;color:#0f172a;font-size:12px;">${apt.slot}</div>
+                    <div style="font-size:11px;color:var(--text-muted);">${apt.date}</div>
+                </td>
+                <td>${statusBadge}</td>
+                <td style="text-align:right;">
+                    <button class="btn-action-sm btn-outline-sm" onclick="openContactClientModal('${apt.patient.replace(/['"]/g, '')}', '${apt.phone || '0905123456'}')" title="Gọi khách hàng">
+                        <i class="fa-solid fa-phone"></i> Gọi khách
+                    </button>
+                    ${(!apt.nurseKey || apt.nurseKey === 'none' || apt.status === 'pending' || apt.nurseName === 'Chưa phân công') ? `
+                    <button class="btn-action-sm btn-assign-sm" onclick="openChangeAppointmentModal('${apt.id}', '${apt.patient.replace(/['"]/g, '')}', '${apt.nurseKey || 'none'}', '${apt.date}', '${apt.slot}')" title="Phân công điều dưỡng nhận ca này">
+                        <i class="fa-solid fa-user-plus"></i> Phân công
+                    </button>
+                    ` : `
+                    <button class="btn-action-sm btn-primary-sm" onclick="openChangeAppointmentModal('${apt.id}', '${apt.patient.replace(/['"]/g, '')}', '${apt.nurseKey || 'hong'}', '${apt.date}', '${apt.slot}')" title="Đổi điều dưỡng hoặc giờ hẹn">
+                        <i class="fa-solid fa-pen-to-square"></i> Đổi ca
+                    </button>
+                    `}
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+window.renderStaffDashboardAppointments = renderStaffDashboardAppointments;
+window.renderAppointmentsTable = renderAppointmentsTable;
+window.STAFF_APPOINTMENTS_DATA = STAFF_APPOINTMENTS_DATA;
 
 // Tìm kiếm điều dưỡng theo tên trong popup gán/sửa lịch
 function filterNurseDropdownInModal(keyword) {
@@ -787,7 +1446,25 @@ function submitChangeAppointment(e) {
         });
     }
 
-    closeModal('changeAppointmentModal');
+        closeModal('changeAppointmentModal');
+
+    // Đồng bộ trực tiếp vào SQL Server nếu ca hẹn có ID từ hệ thống
+    const targetDbId = (apt && apt.rawId) ? apt.rawId : aptId;
+    if (targetDbId && !isNaN(Number(targetDbId))) {
+        fetch('/api/appointments/' + targetDbId + '/assign', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                nurseId: newNurseKey,
+                newDate: newDate,
+                newSlot: newSlot,
+                reason: reason || 'Nhân viên điều phối ca trực'
+            })
+        }).then(r => r.json()).then(res => {
+            console.log('>> Đã phân công ca hẹn vào SQL Server:', res);
+            syncStaffAppointmentsFromBackend();
+        }).catch(err => console.warn('Lỗi phân công SQL Server:', err));
+    }
 
     // Đồng bộ lại toàn bộ giao diện & Tờ lịch ca trực
     renderAppointmentsTable();
@@ -819,13 +1496,137 @@ function openAddProductModal() {
     openModal('addProductModal');
 }
 
-function submitAddProduct(e) {
+function handleProdImagePreview(url) {
+    const img = document.getElementById('prodImagePreview');
+    const cleanUrl = typeof normalizeProductImageUrl === 'function' ? normalizeProductImageUrl(url) : url;
+    if (img && cleanUrl) {
+        img.src = cleanUrl;
+    }
+}
+
+function handleProdImageFileUpload(event) {
+    const file = event.target.files && event.target.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const dataUrl = e.target.result;
+            const img = document.getElementById('prodImagePreview');
+            const urlInput = document.getElementById('prodImageUrl');
+            if (img) img.src = dataUrl;
+            if (urlInput) urlInput.value = dataUrl;
+        };
+        reader.readAsDataURL(file);
+    }
+}
+
+function handleEditProdImagePreview(url) {
+    const img = document.getElementById('editProdImagePreview');
+    const cleanUrl = typeof normalizeProductImageUrl === 'function' ? normalizeProductImageUrl(url) : url;
+    if (img && cleanUrl) {
+        img.src = cleanUrl;
+    }
+}
+
+function handleEditProdImageFileUpload(event) {
+    const file = event.target.files && event.target.files[0];
+    if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const dataUrl = e.target.result;
+            const img = document.getElementById('editProdImagePreview');
+            const urlInput = document.getElementById('editProdImageUrl');
+            if (img) img.src = dataUrl;
+            if (urlInput) urlInput.value = dataUrl;
+        };
+        reader.readAsDataURL(file);
+    }
+}
+
+function toggleProductPriceInputs(actionType) {
+    const rentBox = document.getElementById('prodRentPriceBox');
+    const buyBox = document.getElementById('prodBuyPriceBox');
+    if (actionType === 'rent') {
+        if (rentBox) rentBox.style.display = 'block';
+        if (buyBox) buyBox.style.display = 'none';
+    } else if (actionType === 'buy') {
+        if (rentBox) rentBox.style.display = 'none';
+        if (buyBox) buyBox.style.display = 'block';
+    } else {
+        if (rentBox) rentBox.style.display = 'block';
+        if (buyBox) buyBox.style.display = 'block';
+    }
+}
+
+async function submitAddProduct(e) {
     e.preventDefault();
-    const name = document.getElementById('prodName').value;
-    const price = document.getElementById('prodPrice').value;
+    const name = (document.getElementById('prodName')?.value || '').trim();
+    const cat = document.getElementById('prodCat')?.value || 'hohap';
+    const actionType = document.getElementById('prodActionType')?.value || 'dual';
+    const rentPrice = Number(document.getElementById('prodRentPrice')?.value) || 200000;
+    const buyPrice = Number(document.getElementById('prodBuyPrice')?.value) || 2500000;
+    const stock = Number(document.getElementById('prodStock')?.value) || 10;
+    let imageUrl = (document.getElementById('prodImageUrl')?.value || '').trim() || 'https://images.unsplash.com/photo-1584362917165-526a968579e8?auto=format&fit=crop&q=80&w=600';
+    const desc = (document.getElementById('prodDesc')?.value || '').trim() || 'Thiết bị y tế chính hãng đạt chuẩn chất lượng phục vụ chăm sóc tại nhà.';
+
+    const prodId = 'TB-' + Math.floor(1000 + Math.random() * 9000);
+
+    // 1. Kiểm tra nếu Staff có chọn file ảnh từ máy tính -> Gọi API upload vào thư mục uploads/
+    const fileInput = document.getElementById('prodImageFile');
+    if (fileInput && fileInput.files && fileInput.files[0]) {
+        try {
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+            const upRes = await fetch('/api/products/upload', {
+                method: 'POST',
+                body: formData
+            });
+            if (upRes.ok) {
+                const upData = await upRes.json();
+                if (upData.imageUrl) {
+                    imageUrl = upData.imageUrl;
+                }
+            }
+        } catch(upErr) {
+            console.warn('Lỗi tải ảnh lên thư mục uploads:', upErr);
+        }
+    }
+
+    if (typeof normalizeProductImageUrl === 'function') {
+        imageUrl = normalizeProductImageUrl(imageUrl);
+    }
+
+    // 2. Lưu trực tiếp vào CSDL SQL Server thông qua API /api/products
+    try {
+        await fetch('/api/products', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                id: prodId,
+                name: name,
+                category: cat,
+                buyPrice: (actionType === 'rent') ? 0.0 : buyPrice,
+                rentPrice: (actionType === 'buy') ? 0.0 : rentPrice,
+                depositPrice: (actionType === 'buy') ? 0.0 : (rentPrice * 10),
+                imageUrl: imageUrl,
+                stockQuantity: stock,
+                status: 'AVAILABLE',
+                description: desc
+            })
+        });
+    } catch(dbErr) {
+        console.warn('Lỗi lưu CSDL SQL Server:', dbErr);
+    }
+
+    // 3. Đồng bộ lại bảng kho hàng trực tiếp từ SQL Server
+    if (typeof syncStaffInventoryFromBackend === 'function') {
+        await syncStaffInventoryFromBackend();
+    }
+    localStorage.setItem('bbcare_products_updated_event', String(Date.now()));
 
     closeModal('addProductModal');
-    showToast(`Đã thêm mới thiết bị/sản phẩm: "${name}" (${price}) vào kho!`, 'success');
+    if (typeof showToast === 'function') {
+        showToast(`Đã thêm thiết bị "${name}" vào CSDL SQL Server và đồng bộ lên Store Khách Hàng!`, 'success');
+    }
 }
 
 // Quản lý và giải quyết khiếu nại khách hàng
@@ -951,6 +1752,27 @@ function rejectNurseCert(certId, nurseName, certTitle) {
 // DỮ LIỆU ĐIỀU DƯỠNG & LỊCH TRỰC (ĐỒNG BỘ 100% VỚI HỒ SƠ ĐIỀU DƯỠNG VÀ ĐẶT CA)
 // ==========================================================================
 const STAFF_NURSES_LIST = [
+    {
+        key: 'hong',
+        id: 'hong',
+        code: 'DD-0808',
+        name: 'ĐD. Nguyễn Thị Ánh Hồng',
+        avatar: 'https://images.unsplash.com/photo-1594824813576-905ffeb52317?auto=format&fit=crop&q=80&w=300',
+        spec: 'Hồi Sức Cấp Cứu & Chăm Sóc Người Cao Tuổi',
+        expYears: 8,
+        exp: '8 năm kinh nghiệm',
+        rating: 5.0,
+        reviewsCount: 156,
+        district: 'Liên Chiểu & Hải Châu',
+        phone: '0905 678 899',
+        email: 'anhhong.nurse@bbcare.vn',
+        address: 'Số 154 Nguyễn Lương Bằng, P. Hòa Khánh Bắc, Q. Liên Chiểu, TP. Đà Nẵng',
+        certs: 'Cử nhân Điều dưỡng ĐH Y Dược Đà Nẵng • Chứng chỉ CCHN số 006888/DNA-CCHN (Đã thẩm định)',
+        skills: 'Chăm sóc vết mổ khó, vận hành oxy/máy thở, truyền dịch y khoa, phục hồi sau tai biến, đo sinh hiệu chuyên sâu.',
+        topReview: '"Cô Ánh Hồng rất tận tâm, nhẹ nhàng và chuyên nghiệp, gia đình hoàn toàn an tâm tin tưởng."',
+        todayStatus: 'free',
+        todayStatusText: 'Sẵn sàng nhận ca (Khuyên dùng test đặt thành công)'
+    },
     {
         key: 'minh',
         id: 'N01',
@@ -1100,32 +1922,71 @@ const STAFF_NURSES_LIST = [
     }
 ];
 
-function renderStaffNurseTable(searchQuery = '') {
+let currentNurseFilterStatus = 'ALL';
+let currentNurseSearchQuery = '';
+
+function filterNurseTableStatus(status, btn) {
+    currentNurseFilterStatus = status;
+    document.querySelectorAll('.btn-nurse-status-filter').forEach(b => {
+        b.style.background = '#ffffff';
+        b.style.color = '#475569';
+        b.style.borderColor = '#cbd5e1';
+    });
+    if (btn) {
+        btn.style.background = '#0284c7';
+        btn.style.color = '#ffffff';
+        btn.style.borderColor = '#0284c7';
+    }
+    renderStaffNurseTable(currentNurseSearchQuery);
+}
+window.filterNurseTableStatus = filterNurseTableStatus;
+
+function renderStaffNurseTable(searchQuery = currentNurseSearchQuery) {
+    currentNurseSearchQuery = searchQuery;
     const tbody = document.getElementById('nurseListTableBody');
     if (!tbody) return;
+
+    // Cập nhật số đếm thống kê
+    const availCount = STAFF_NURSES_LIST.filter(n => n.todayStatus !== 'busy').length;
+    const busyCount = STAFF_NURSES_LIST.filter(n => n.todayStatus === 'busy').length;
+    const totalCount = STAFF_NURSES_LIST.length;
+
+    const elAll = document.getElementById('countNurseAll');
+    if (elAll) elAll.innerText = totalCount;
+    const elAvail = document.getElementById('countNurseAvail');
+    if (elAvail) elAvail.innerText = availCount;
+    const elBusy = document.getElementById('countNurseBusy');
+    if (elBusy) elBusy.innerText = busyCount;
 
     const removeAccents = (str) => {
         return (str || '').normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
     };
 
-    const q = removeAccents(searchQuery.trim());
+    const q = removeAccents((searchQuery || '').trim());
     const filtered = STAFF_NURSES_LIST.filter(n => {
+        // Lọc theo trạng thái
+        if (currentNurseFilterStatus === 'AVAILABLE' && n.todayStatus === 'busy') return false;
+        if (currentNurseFilterStatus === 'BUSY' && n.todayStatus !== 'busy') return false;
+
+        // Lọc theo từ khóa
         if (!q) return true;
         const text = removeAccents(`${n.code} ${n.name} ${n.spec} ${n.district} ${n.skills}`);
         return text.includes(q);
     });
 
+    const elDisplay = document.getElementById('nurseCountDisplay');
+    if (elDisplay) elDisplay.innerText = filtered.length;
+
     if (filtered.length === 0) {
         tbody.innerHTML = `
             <tr>
-                <td colspan="6" style="text-align: center; padding: 35px 20px; color: var(--text-muted);">
-                    <i class="fa-solid fa-user-slash" style="font-size: 28px; margin-bottom: 10px; display: block; color: #94a3b8;"></i>
-                    Không tìm thấy điều dưỡng nào phù hợp với từ khóa "<strong>${searchQuery}</strong>".
-                    <div style="margin-top: 10px;">
-                        <button class="btn-action-sm btn-outline-sm" onclick="document.getElementById('nurseTableSearchInput').value=''; renderStaffNurseTable('');">
-                            <i class="fa-solid fa-rotate-left"></i> Xem tất cả điều dưỡng
-                        </button>
-                    </div>
+                <td colspan="6" style="text-align: center; padding: 42px 20px; color: #64748b;">
+                    <i class="fa-solid fa-user-slash" style="font-size: 32px; margin-bottom: 12px; display: block; color: #94a3b8;"></i>
+                    <strong style="font-size: 14.5px; color: #334155;">Không tìm thấy Điều dưỡng phù hợp</strong>
+                    <p style="margin: 6px 0 14px 0; font-size: 13px;">Không có kết quả nào khớp với bộ lọc hoặc từ khóa "<strong>${searchQuery}</strong>".</p>
+                    <button class="btn-action-sm btn-outline-sm" onclick="document.getElementById('nurseTableSearchInput').value=''; filterNurseTableStatus('ALL');" style="padding: 7px 16px; font-size: 12.5px; border-radius: 8px;">
+                        <i class="fa-solid fa-rotate-left"></i> Xem tất cả Điều dưỡng
+                    </button>
                 </td>
             </tr>
         `;
@@ -1139,54 +2000,61 @@ function renderStaffNurseTable(searchQuery = '') {
         for (let i = 0; i < fullStars; i++) starsHtml += '<i class="fa-solid fa-star"></i>';
         if (hasHalf) starsHtml += '<i class="fa-solid fa-star-half-stroke"></i>';
         
-        let statusBadge = '';
-        if (nurse.todayStatus === 'busy') {
-            statusBadge = '<span class="badge-status badge-cancelled"><i class="fa-solid fa-lock"></i> Đang có ca trực</span>';
-        } else {
-            statusBadge = '<span class="badge-status badge-completed"><i class="fa-solid fa-circle-check"></i> Sẵn sàng nhận ca</span>';
-        }
+        const isBusy = (nurse.todayStatus === 'busy');
+        const statusBadge = isBusy
+            ? `<span style="background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; font-weight: 700; border-radius: 9999px; padding: 4px 11px; font-size: 12px; display: inline-flex; align-items: center; gap: 5px;">
+                 <i class="fa-solid fa-lock" style="font-size: 10px;"></i> Đang có ca trực
+               </span>`
+            : `<span style="background: #dcfce7; color: #15803d; border: 1px solid #bbf7d0; font-weight: 700; border-radius: 9999px; padding: 4px 11px; font-size: 12px; display: inline-flex; align-items: center; gap: 5px;">
+                 <i class="fa-solid fa-circle-check" style="font-size: 10px;"></i> Sẵn sàng nhận ca
+               </span>`;
+
+        const dotColor = isBusy ? '#ef4444' : '#10b981';
 
         return `
-            <tr>
-                <td>
-                    <div style="display: flex; align-items: center; gap: 10px;">
-                        <img src="${nurse.avatar}" alt="${nurse.name}" style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid #e2e8f0;">
+            <tr style="transition: all 0.2s ease;">
+                <td style="padding: 12px 14px;">
+                    <div style="display: flex; align-items: center; gap: 11px;">
+                        <div style="position: relative; width: 42px; height: 42px; flex-shrink: 0;">
+                            <img src="${nurse.avatar}" alt="${nurse.name}" style="width: 42px; height: 42px; border-radius: 50%; object-fit: cover; border: 2px solid #e2e8f0;">
+                            <span style="position: absolute; bottom: 0; right: 0; width: 11px; height: 11px; background: ${dotColor}; border: 2px solid #fff; border-radius: 50%;"></span>
+                        </div>
                         <div>
-                            <strong style="color: var(--text-main); font-size: 13.5px;">${nurse.name}</strong>
-                            <div style="font-size: 11.5px; color: var(--primary); font-weight: 700;">Mã: ${nurse.code}</div>
+                            <strong style="color: #0f172a; font-size: 13.5px; font-weight: 700; display: block; line-height: 1.3;">${nurse.name}</strong>
+                            <div style="font-size: 11.5px; color: #0284c7; font-weight: 700; margin-top: 2px;">Mã: ${nurse.code}</div>
                         </div>
                     </div>
                 </td>
-                <td>
-                    <strong style="color: var(--primary); font-size: 12.5px;">${nurse.spec}</strong>
-                    <div style="font-size: 11.5px; color: var(--text-muted); max-width: 200px; text-overflow: ellipsis; overflow: hidden; white-space: nowrap;" title="${nurse.skills}">
+                <td style="padding: 12px 14px;">
+                    <strong style="color: #0369a1; font-size: 13px; font-weight: 700; display: block; line-height: 1.35;">${nurse.spec}</strong>
+                    <div style="font-size: 12px; color: #64748b; max-width: 240px; text-overflow: ellipsis; overflow: hidden; white-space: nowrap; margin-top: 2px;" title="${nurse.skills}">
                         ${nurse.skills}
                     </div>
                 </td>
-                <td>
-                    <div style="font-weight: 700; color: #0284c7; font-size: 12.5px;"><i class="fa-solid fa-location-dot"></i> ${nurse.district}</div>
-                    <div style="font-size: 11.5px; color: var(--text-muted);"><i class="fa-solid fa-briefcase"></i> ${nurse.exp}</div>
+                <td style="padding: 12px 14px;">
+                    <div style="font-weight: 700; color: #0f172a; font-size: 12.5px;"><i class="fa-solid fa-location-dot" style="color: #0284c7; font-size: 12px;"></i> ${nurse.district}</div>
+                    <div style="font-size: 11.5px; color: #64748b; margin-top: 2px;"><i class="fa-solid fa-briefcase" style="font-size: 11px;"></i> ${nurse.exp}</div>
                 </td>
-                <td>
+                <td style="padding: 12px 14px;">
                     <div style="display: flex; align-items: center; gap: 4px; color: #f59e0b; font-weight: 800; font-size: 13px;">
                         <span>${nurse.rating.toFixed(1)}</span>
                         ${starsHtml}
                     </div>
-                    <div style="font-size: 11px; color: var(--text-muted); margin-top: 1px;">
+                    <div style="font-size: 11px; color: #64748b; margin-top: 2px;">
                         ${nurse.reviewsCount} đánh giá
                     </div>
                 </td>
-                <td>
+                <td style="padding: 12px 14px;">
                     ${statusBadge}
-                    <div style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">
+                    <div style="font-size: 11px; color: #64748b; margin-top: 3px;">
                         ${nurse.todayStatusText}
                     </div>
                 </td>
-                <td style="text-align: right; white-space: nowrap; padding-right: 14px;">
-                    <button class="btn-action-sm btn-outline-sm" onclick="viewNurseDetailModal('${nurse.key}')" title="Xem chi tiết hồ sơ">
+                <td style="text-align: right; white-space: nowrap; padding: 12px 16px 12px 10px;">
+                    <button type="button" class="btn-action-sm btn-outline-sm" onclick="viewNurseDetailModal('${nurse.key}')" title="Xem chi tiết hồ sơ" style="padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 700;">
                         <i class="fa-solid fa-id-card"></i> Hồ sơ
                     </button>
-                    <button class="btn-action-sm btn-primary-sm" onclick="openNurseScheduleModal('${nurse.key}')" title="Xem tờ lịch ca trực">
+                    <button type="button" class="btn-action-sm btn-primary-sm" onclick="openNurseScheduleModal('${nurse.key}')" title="Xem tờ lịch ca trực" style="padding: 6px 12px; border-radius: 8px; font-size: 12px; font-weight: 700; margin-left: 4px; background: #0284c7; border-color: #0284c7; color: #fff;">
                         <i class="fa-solid fa-calendar-days"></i> Lịch trực
                     </button>
                 </td>
@@ -1264,8 +2132,8 @@ function viewNurseDetailModal(nurseKey) {
 let currentActiveNurseModalKey = 'minh';
 
 function openNurseScheduleModal(nurseKey, dateStr) {
-    currentActiveNurseModalKey = nurseKey || 'minh';
-    const nurse = STAFF_NURSES_LIST.find(n => n.key === currentActiveNurseModalKey) || STAFF_NURSES_LIST[0];
+    currentActiveNurseModalKey = nurseKey || 'hong';
+    const nurse = STAFF_NURSES_LIST.find(n => n.key === currentActiveNurseModalKey || n.id === currentActiveNurseModalKey) || STAFF_NURSES_LIST[0];
 
     const avatarEl = document.getElementById('nsmAvatar');
     const nameEl = document.getElementById('nsmName');
@@ -1278,10 +2146,39 @@ function openNurseScheduleModal(nurseKey, dateStr) {
     if (metaEl) metaEl.innerText = `Mã: ${nurse.code} • ${nurse.district} • ${nurse.exp}`;
     if (ratingEl) ratingEl.innerHTML = `<span>${nurse.rating.toFixed(1)}</span> <i class="fa-solid fa-star"></i>`;
 
-    const targetDate = dateStr || (dateInput ? dateInput.value : '2026-10-11');
-    if (dateInput) dateInput.value = targetDate;
+    // ĐỒNG BỘ NGÀY XEM LỊCH:
+    // Nếu không truyền dateStr, ưu tiên lấy ngày từ đơn đặt mới nhất của nurse này, hoặc ngày hôm nay (2026-10-13)
+    let defaultDate = dateStr;
+    if (!defaultDate) {
+        try {
+            const rawLiveReq = localStorage.getItem('bbcare_live_nurse_request');
+            if (rawLiveReq) {
+                const liveObj = JSON.parse(rawLiveReq);
+                const reqNurseId = liveObj.nurseId || (liveObj.nurse && liveObj.nurse.id);
+                if ((!reqNurseId || reqNurseId === currentActiveNurseModalKey) && (liveObj.appointmentDate || liveObj.dateStr)) {
+                    defaultDate = liveObj.appointmentDate || liveObj.dateStr;
+                }
+            }
+        } catch(e) {}
+    }
+    if (!defaultDate) {
+        // Kiểm tra trong STAFF_APPOINTMENTS_DATA xem có ca nào của nurse này không
+        const existingApt = STAFF_APPOINTMENTS_DATA.find(a => a.nurseKey === currentActiveNurseModalKey && a.date >= '2026-10-11');
+        if (existingApt && existingApt.date) {
+            defaultDate = existingApt.date;
+        }
+    }
+    if (!defaultDate) {
+        const now = new Date();
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const dd = String(now.getDate()).padStart(2, '0');
+        defaultDate = `${yyyy}-${mm}-${dd}`;
+    }
 
-    renderNurseModalScheduleView(currentActiveNurseModalKey, targetDate);
+    if (dateInput) dateInput.value = defaultDate;
+
+    renderNurseModalScheduleView(currentActiveNurseModalKey, defaultDate);
     openModal('nurseScheduleModal');
 }
 
@@ -1303,48 +2200,277 @@ function setNurseModalQuickDate(type) {
     renderNurseModalScheduleView(currentActiveNurseModalKey, input.value);
 }
 
-function renderNurseModalScheduleView(nurseKey, dateStr) {
+async function renderNurseModalScheduleView(nurseKey, dateStr) {
     const grid = document.getElementById('nurseModalScheduleGrid');
     if (!grid) return;
 
-    const targetKey = nurseKey || currentActiveNurseModalKey || 'minh';
+    const targetKey = nurseKey || currentActiveNurseModalKey || 'hong';
     const dateInput = document.getElementById('nurseModalScheduleDate');
-    const targetDate = dateStr || (dateInput ? dateInput.value : '2026-10-11');
+    
+    // Chuẩn hóa ngày mục tiêu (YYYY-MM-DD)
+    let targetDate = dateStr || (dateInput ? dateInput.value : '');
+    if (!targetDate) {
+        const now = new Date();
+        const yyyy = now.getFullYear();
+        const mm = String(now.getMonth() + 1).padStart(2, '0');
+        const dd = String(now.getDate()).padStart(2, '0');
+        targetDate = `${yyyy}-${mm}-${dd}`;
+    }
+    if (dateInput && dateInput.value !== targetDate) {
+        dateInput.value = targetDate;
+    }
 
-    const nurse = STAFF_NURSES_LIST.find(n => n.key === targetKey) || STAFF_NURSES_LIST[0];
+    const nurse = STAFF_NURSES_LIST.find(n => n.key === targetKey || n.id === targetKey) || STAFF_NURSES_LIST[0];
 
-    // Lọc các ca trong STORE khớp với điều dưỡng và ngày được chọn
-    const appointmentsOnDate = STAFF_APPOINTMENTS_DATA.filter(a => 
-        a.nurseKey === targetKey && a.date === targetDate
-    );
+    function normDate(d) {
+        if (!d) return '';
+        d = String(d).trim();
+        if (d.includes('/')) {
+            const p = d.split('/');
+            if (p.length === 3) return `${p[2]}-${String(p[1]).padStart(2, '0')}-${String(p[0]).padStart(2, '0')}`;
+        }
+        return d;
+    }
+
+    const normTargetDate = normDate(targetDate);
+
+    // 1. Fetch appointments & lịch bận cố định tuần của Điều dưỡng từ API
+    let apiAppts = [];
+    let busySchedules = [];
+    try {
+        const [resAppts, resBusy] = await Promise.all([
+            fetch('/api/appointments'),
+            fetch('/api/nurses/busy-schedules?nurseId=' + encodeURIComponent(targetKey))
+        ]);
+        if (resAppts.ok) apiAppts = await resAppts.json() || [];
+        if (resBusy.ok) busySchedules = await resBusy.json() || [];
+    } catch(err) {
+        console.warn('Lỗi fetch appointments/busy trong renderNurseModalScheduleView:', err);
+    }
+
+    // 2. Lấy dữ liệu từ localStorage
+    let localLiveReq = null;
+    let localLiveResp = null;
+    try {
+        const rawLiveReq = localStorage.getItem('bbcare_live_nurse_request');
+        if (rawLiveReq) localLiveReq = JSON.parse(rawLiveReq);
+        const rawLiveResp = localStorage.getItem('bbcare_live_nurse_response');
+        if (rawLiveResp) localLiveResp = JSON.parse(rawLiveResp);
+    } catch(e) {}
+
+    // Gom toàn bộ appointments hợp lệ
+    const allCandidates = [];
+
+    // Từ API
+    apiAppts.forEach(a => {
+        let daysArr = null;
+        if (a.scheduleDaysJson) {
+            try {
+                daysArr = JSON.parse(a.scheduleDaysJson);
+            } catch(e) {}
+        }
+
+        if (Array.isArray(daysArr) && daysArr.length > 0) {
+            const hit = daysArr.find(d => normDate(d.date) === normTargetDate);
+            if (hit) {
+                const dayNurseId = hit.nurseId || (a.nurse && a.nurse.id) || (a.nurseId || '');
+                const dayNurseName = hit.nurseName || (a.nurse && a.nurse.fullName) || (a.nurseName || '');
+                const matchesNurse = (dayNurseId === targetKey) ||
+                                     (targetKey === 'hong' && (dayNurseId === 'hong' || dayNurseName.includes('Hồng'))) ||
+                                     (targetKey === 'minh' && (dayNurseId === 'minh' || dayNurseId === 'N01' || dayNurseName.includes('Minh'))) ||
+                                     (targetKey === 'mai' && (dayNurseId === 'mai' || dayNurseId === 'N07' || dayNurseName.includes('Mai')));
+                if (matchesNurse) {
+                    allCandidates.push({
+                        id: a.id,
+                        code: a.code || ('#BK-' + a.id),
+                        patient: a.patientName || 'Bệnh nhân',
+                        phone: a.patientPhone || '0905 123 456',
+                        address: a.patientAddress || 'Liên Chiểu, TP. Đà Nẵng',
+                        service: a.serviceName || 'Chăm sóc y tế tại nhà',
+                        slot: hit.slot || resolveExactShiftDisplay(a.timeSlot, a),
+                        status: (hit.nurseId && hit.nurseId !== 'auto') ? 'confirmed' : (a.status || 'pending')
+                    });
+                }
+            }
+        } else {
+            const nId = (a.nurse && a.nurse.id) ? a.nurse.id : (a.nurseId || '');
+            const nName = (a.nurse && a.nurse.fullName) ? a.nurse.fullName : (a.nurseName || '');
+            const matchesNurse = (nId === targetKey) || 
+                                 (targetKey === 'hong' && (nId === 'hong' || nName.includes('Hồng'))) ||
+                                 (targetKey === 'minh' && (nId === 'minh' || nId === 'N01' || nName.includes('Minh'))) ||
+                                 (targetKey === 'mai' && (nId === 'mai' || nId === 'N07' || nName.includes('Mai')));
+            if (matchesNurse && normDate(a.appointmentDate) === normTargetDate) {
+                allCandidates.push({
+                    id: a.id,
+                    code: a.code || ('#BK-' + a.id),
+                    patient: a.patientName || 'Bệnh nhân',
+                    phone: a.patientPhone || '0905 123 456',
+                    address: a.patientAddress || 'Liên Chiểu, TP. Đà Nẵng',
+                    service: a.serviceName || 'Chăm sóc y tế tại nhà',
+                    slot: resolveExactShiftDisplay(a.timeSlot, a),
+                    status: a.status || 'confirmed'
+                });
+            }
+        }
+    });
+
+    // Từ Live Request trong localStorage (nếu khách vừa đặt)
+    if (localLiveReq) {
+        const reqNurseId = localLiveReq.nurseId || (localLiveReq.nurse && localLiveReq.nurse.id) || 'hong';
+        const matchesNurse = (reqNurseId === targetKey) || (targetKey === 'hong' && reqNurseId === 'hong');
+        let reqDate = normDate(localLiveReq.appointmentDate || localLiveReq.dateStr || '');
+        let reqSlot = resolveExactShiftDisplay(localLiveReq.timeSlot || localLiveReq.shiftKey, localLiveReq);
+        let matchesDate = (reqDate === normTargetDate);
+
+        if (localLiveReq.scheduleDays && Array.isArray(localLiveReq.scheduleDays)) {
+            const hit = localLiveReq.scheduleDays.find(d => normDate(d.date) === normTargetDate);
+            if (hit) {
+                matchesDate = true;
+                if (hit.slot) reqSlot = hit.slot;
+            }
+        }
+
+        if (matchesNurse && matchesDate) {
+            const alreadyExists = allCandidates.some(c => String(c.id) === String(localLiveReq.id) || c.code === localLiveReq.code);
+            if (!alreadyExists) {
+                allCandidates.unshift({
+                    id: localLiveReq.id,
+                    code: localLiveReq.code || ('#BK-' + localLiveReq.id),
+                    patient: localLiveReq.patientName || 'Bệnh nhân',
+                    phone: localLiveReq.patientPhone || localLiveReq.phone || '0905 678 899',
+                    address: localLiveReq.patientAddress || localLiveReq.address || 'Liên Chiểu, TP. Đà Nẵng',
+                    service: localLiveReq.serviceName || localLiveReq.service || 'Chăm sóc y tế tại nhà',
+                    slot: reqSlot,
+                    status: (localLiveResp && localLiveResp.scheduleConfirmed) ? 'confirmed' : (localLiveReq.status || 'pending')
+                });
+            }
+        }
+    }
+
+    // Từ dữ liệu tĩnh STAFF_APPOINTMENTS_DATA
+    STAFF_APPOINTMENTS_DATA.forEach(sa => {
+        if (sa.nurseKey === targetKey && normDate(sa.date) === normTargetDate) {
+            const exists = allCandidates.some(c => c.code === sa.code);
+            if (!exists) {
+                allCandidates.push({
+                    id: sa.id,
+                    code: sa.code,
+                    patient: sa.patient,
+                    phone: sa.phone,
+                    address: sa.address,
+                    service: sa.service,
+                    slot: sa.slot,
+                    status: sa.status
+                });
+            }
+        }
+    });
+
+    // Từ Lịch Bận Cố Định Tuần (nurse_busy_schedules)
+    let targetDow = 2;
+    try {
+        const dt = new Date(normTargetDate);
+        targetDow = dt.getDay() === 0 ? 8 : (dt.getDay() + 1);
+    } catch(e) {}
+
+    busySchedules.forEach(bs => {
+        if (Number(bs.dayOfWeek) === targetDow) {
+            let slotStr = '07:00 - 12:00';
+            if (bs.busyType === 'ALL_SHIFT') {
+                if (bs.shiftSlot === 'MORNING') slotStr = '07:00 - 12:00 (Sáng)';
+                else if (bs.shiftSlot === 'AFTERNOON') slotStr = '13:00 - 18:00 (Chiều)';
+                else if (bs.shiftSlot === 'EVENING') slotStr = '18:00 - 23:00 (Tối)';
+                else if (bs.shiftSlot === 'NIGHT') slotStr = '00:00 - 05:00 (Khuya)';
+            } else if (bs.startTime && bs.endTime) {
+                slotStr = `${bs.startTime} - ${bs.endTime}`;
+            }
+            allCandidates.push({
+                isPersonalBusy: true,
+                code: 'LỊCH BẬN TUẦN',
+                patient: 'Lịch cá nhân',
+                note: bs.note || 'Điều dưỡng báo bận',
+                slot: slotStr,
+                status: 'BUSY'
+            });
+        }
+    });
+
+    // Hàm kiểm tra slot có khớp với STANDARD_TIME_SLOTS không
+    function isSlotMatching(stdSlot, candidateSlot) {
+        if (!candidateSlot) return false;
+        const s = String(stdSlot).toLowerCase();
+        const c = String(candidateSlot).toLowerCase();
+
+        if (c.includes('24h') || c.includes('24/24')) return true;
+
+        if (s.includes('sáng') && (c.includes('sáng') || c.includes('sang') || c.includes('08:00') || c.includes('07:00') || c.includes('09:00'))) return true;
+        if (s.includes('trưa') && (c.includes('trưa') || c.includes('trua') || c.includes('11:00') || c.includes('12:00') || c.includes('13:00'))) return true;
+        if (s.includes('chiều') && (c.includes('chiều') || c.includes('chieu') || c.includes('14:00') || c.includes('15:00') || c.includes('16:00'))) return true;
+        if (s.includes('tối') && (c.includes('tối') || c.includes('toi') || c.includes('đêm') || c.includes('17:00') || c.includes('18:00') || c.includes('19:00'))) return true;
+
+        return false;
+    }
 
     grid.innerHTML = STANDARD_TIME_SLOTS.map(slotTime => {
-        const matchedApt = appointmentsOnDate.find(a => a.slot === slotTime);
+        const matchedApt = allCandidates.find(c => isSlotMatching(slotTime, c.slot));
 
         if (matchedApt) {
-            return `
-                <div class="nurse-modal-slot-card busy">
-                    <div>
+            if (matchedApt.isPersonalBusy) {
+                return `
+                    <div class="nurse-modal-slot-card busy" style="background: #fffbeb; border: 1.5px solid #fde68a; border-left: 5px solid #f59e0b; border-radius: 12px; padding: 14px 16px; box-shadow: 0 4px 12px rgba(245, 158, 11, 0.08);">
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-                            <span style="font-weight: 800; color: #0284c7; font-size: 13.5px;"><i class="fa-regular fa-clock"></i> ${slotTime}</span>
-                            <span class="badge-status badge-cancelled"><i class="fa-solid fa-lock"></i> Đã có ca</span>
+                            <span style="font-weight: 800; color: #b45309; font-size: 13.5px;"><i class="fa-regular fa-clock"></i> ${slotTime}</span>
+                            <span class="badge-status" style="background: #fef3c7; color: #b45309; font-weight: 800; font-size: 11.5px; border: 1px solid #fde68a; padding: 3px 8px; border-radius: 12px;">
+                                <i class="fa-solid fa-calendar-xmark"></i> BÁO BẬN CÁ NHÂN
+                            </span>
                         </div>
-                        <div style="font-weight: 800; color: var(--text-main); font-size: 14px; margin-bottom: 4px;">
-                            Ca ${matchedApt.code}: ${matchedApt.patient}
+                        <div style="font-weight: 800; color: #78350f; font-size: 14px; margin-bottom: 4px;">
+                            <i class="fa-solid fa-circle-info"></i> ${matchedApt.note || 'Lịch bận cố định hàng tuần'}
                         </div>
-                        <div style="font-size: 12.5px; color: var(--text-muted);">
-                            Dịch vụ: ${matchedApt.service}
+                        <div style="font-size: 12px; color: #92400e;">
+                            Khung giờ này điều dưỡng không nhận ca trực tại nhà.
+                        </div>
+                    </div>
+                `;
+            }
+
+            const isConfirmed = (matchedApt.status === 'confirmed' || matchedApt.status === 'active' || matchedApt.status === 'CONFIRMED');
+            const statusBadgeText = isConfirmed ? 'ĐÃ CÓ CA (ĐÃ XÁC NHẬN)' : 'ĐÃ CÓ CA (CHỜ XÁC NHẬN)';
+            const statusBg = isConfirmed ? '#fee2e2' : '#fef3c7';
+            const statusColor = isConfirmed ? '#b91c1c' : '#b45309';
+            const statusBorder = isConfirmed ? '#fca5a5' : '#fde68a';
+
+            return `
+                <div class="nurse-modal-slot-card busy" style="background: #fff5f5; border: 1.5px solid #fecdd3; border-left: 5px solid #ef4444; border-radius: 12px; padding: 14px 16px; box-shadow: 0 4px 12px rgba(239, 68, 68, 0.08);">
+                    <div>
+                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 6px;">
+                            <span style="font-weight: 800; color: #b91c1c; font-size: 13.5px;"><i class="fa-regular fa-clock"></i> ${slotTime}</span>
+                            <span class="badge-status" style="background: ${statusBg}; color: ${statusColor}; font-weight: 800; font-size: 11.5px; border: 1px solid ${statusBorder}; padding: 3px 8px; border-radius: 12px;">
+                                <i class="fa-solid fa-lock"></i> ${statusBadgeText}
+                            </span>
+                        </div>
+                        <div style="font-weight: 800; color: #0f172a; font-size: 14.5px; margin-bottom: 6px;">
+                            <i class="fa-solid fa-user-injured" style="color: #ef4444;"></i> Bệnh nhân: ${matchedApt.patient} <span style="font-size: 12px; color: #64748b; font-weight: 700;">(${matchedApt.code})</span>
+                        </div>
+                        <div style="font-size: 13px; color: #1e293b; margin-bottom: 5px; font-weight: 600;">
+                            <i class="fa-solid fa-location-dot" style="color: #ef4444;"></i> <strong>Địa chỉ trực:</strong> ${matchedApt.address}
+                        </div>
+                        <div style="font-size: 12.5px; color: #475569; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 4px; border-top: 1px dashed #fecdd3; padding-top: 6px; margin-top: 4px;">
+                            <span><i class="fa-solid fa-kit-medical" style="color: #0284c7;"></i> <strong>Dịch vụ:</strong> ${matchedApt.service}</span>
+                            <span style="color: #0284c7; font-weight: 800;"><i class="fa-solid fa-phone"></i> ${matchedApt.phone}</span>
                         </div>
                     </div>
                 </div>
             `;
         } else {
             return `
-                <div class="nurse-modal-slot-card free" style="background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 10px; padding: 14px 16px;">
+                <div class="nurse-modal-slot-card free" style="background: #f0fdf4; border: 1.5px solid #86efac; border-left: 5px solid #10b981; border-radius: 12px; padding: 14px 16px; box-shadow: 0 2px 6px rgba(16, 185, 129, 0.05);">
                     <div>
                         <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
                             <span style="font-weight: 800; color: #059669; font-size: 13.5px;"><i class="fa-regular fa-clock"></i> ${slotTime}</span>
-                            <span class="badge-status badge-completed"><i class="fa-solid fa-circle-check"></i> Đang rảnh</span>
+                            <span class="badge-status badge-completed" style="background: #dcfce7; color: #15803d; font-weight: 800; border: 1px solid #86efac; padding: 3px 8px; border-radius: 12px;">
+                                <i class="fa-solid fa-circle-check"></i> Đang rảnh
+                            </span>
                         </div>
                         <div style="font-weight: 700; color: #065f46; font-size: 13.5px; margin-bottom: 4px;">
                             Sẵn sàng nhận ca tại ${nurse.district}
@@ -1557,6 +2683,9 @@ document.addEventListener('DOMContentLoaded', function() {
     if (document.getElementById('staffFeedbackTableBody') || document.getElementById('staffFeedbackCountBadge')) {
         renderStaffFeedbacks();
     }
+    if (document.getElementById('staffNurseRosterViewContainer')) {
+        loadAndRenderStaffNurseRoster();
+    }
 });
 
 // ================= DUYỆT HỒ SƠ TUYỂN DỤNG ĐIỀU DƯỠNG (CV) =================
@@ -1599,40 +2728,923 @@ function previewCVModal(name, role, exp) {
 }
 
 // Điều chỉnh sản phẩm / Thiết bị kho
-function openEditProductModal(id, name, type, price, stock) {
+function openEditProductModal(id, fallbackName, fallbackType, fallbackPrice, fallbackStock, fallbackImg) {
+    if (typeof window.openEditProductModal === 'function' && window.openEditProductModal !== openEditProductModal) {
+        return window.openEditProductModal(id, fallbackName, fallbackType, fallbackPrice, fallbackStock, fallbackImg);
+    }
     const idEl = document.getElementById('editProdId');
     const codeEl = document.getElementById('editProdCode');
     const nameEl = document.getElementById('editProdName');
-    const priceEl = document.getElementById('editProdPrice');
-    const stockEl = document.getElementById('editProdStock');
-
     if (idEl) idEl.value = id;
-    if (codeEl) codeEl.value = '#' + id;
-    if (nameEl) nameEl.value = name;
-    if (priceEl) priceEl.value = price;
-    if (stockEl) stockEl.value = stock;
-
+    if (codeEl) codeEl.value = (id && id.startsWith('#')) ? id : ('#' + id);
+    if (nameEl && fallbackName) nameEl.value = fallbackName;
     openModal('editProductModal');
 }
 
 function submitEditProduct(e) {
-    e.preventDefault();
-    const id = document.getElementById('editProdId').value;
-    const name = document.getElementById('editProdName').value;
-    const price = document.getElementById('editProdPrice').value;
-    const stock = document.getElementById('editProdStock').value;
-
-    const nameCell = document.getElementById(`prod-name-${id}`);
-    const priceCell = document.getElementById(`prod-price-${id}`);
-    const stockCell = document.getElementById(`prod-stock-${id}`);
-
-    if (nameCell) nameCell.innerText = name;
-    if (priceCell) priceCell.innerText = price;
-    if (stockCell) stockCell.innerHTML = `<strong>${stock}</strong>`;
-
-    closeModal('editProductModal');
-    if (typeof showToast === 'function') {
-        showToast(`Đã lưu cập nhật thông tin sản phẩm #${id} thành công!`, 'success');
+    if (typeof window.submitEditProduct === 'function' && window.submitEditProduct !== submitEditProduct) {
+        return window.submitEditProduct(e);
     }
 }
 
+// =========================================================================
+// QUY TRÌNH HỦY CA TRỰC: ĐIỀU DƯỠNG XIN HỦY & STAFF XÁC THỰC
+// =========================================================================
+
+// 1. Phía Điều dưỡng hủy / từ chối ca trực trực tiếp (Không cần lý do, không cần Staff duyệt)
+function openNurseCancelShiftModal(id, patientName, code) {
+    directCancelNurseShift(id, patientName, code);
+}
+
+function directCancelNurseShift(id, patientName, code) {
+    const shiftCode = code || `#CA-${id}`;
+    const name = patientName || 'Bệnh nhân';
+
+    if (!confirm(`Bạn có chắc chắn muốn HỦY / TỪ CHỐI ca trực ${shiftCode} của ${name}?`)) {
+        return;
+    }
+
+    // 1. Cập nhật dữ liệu danh sách ca sang trạng thái 'cancelled'
+    if (typeof STAFF_APPOINTMENTS_DATA !== 'undefined' && Array.isArray(STAFF_APPOINTMENTS_DATA)) {
+        let found = STAFF_APPOINTMENTS_DATA.find(a => String(a.id) === String(id));
+        if (!found) {
+            found = {
+                id: id,
+                code: shiftCode,
+                patient: name,
+                phone: '0905 123 456',
+                address: 'Đà Nẵng',
+                service: 'Chăm sóc y tế tại nhà',
+                nurseKey: 'minh',
+                nurseName: 'ĐD. Nguyễn Văn Minh',
+                date: new Date().toISOString().split('T')[0],
+                slot: '14:00 - 16:30 (Chiều)',
+                rating: null,
+                status: 'cancelled'
+            };
+            STAFF_APPOINTMENTS_DATA.unshift(found);
+        } else {
+            found.status = 'cancelled';
+        }
+
+        try {
+            localStorage.setItem('bbcare_staff_appointments', JSON.stringify(STAFF_APPOINTMENTS_DATA));
+            const raw = localStorage.getItem('bbcare_appointments_db');
+            if (raw) {
+                const list = JSON.parse(raw);
+                const foundApt = list.find(x => x.code === id || x.code === shiftCode || ('#' + x.code) === shiftCode) || list.find(x => x.patientName && x.patientName.includes(name));
+                if (foundApt) {
+                    foundApt.status = 'CANCELLED';
+                    foundApt.statusText = 'Điều dưỡng đã hủy ca trực';
+                    if (foundApt.scheduleDays && foundApt.scheduleDays.length > 0) {
+                        foundApt.scheduleDays[0].status = 'CANCELLED';
+                        foundApt.scheduleDays[0].statusText = 'Đã hủy ca';
+                    }
+                    localStorage.setItem('bbcare_appointments_db', JSON.stringify(list));
+                }
+            }
+        } catch (e) {
+            console.warn(e);
+        }
+    }
+
+    // 2. Ẩn dòng khỏi danh sách ca mới / ca chờ tiếp nhận trên nurse.html
+    const row = document.getElementById(`request-row-${id}`);
+    if (row) {
+        row.style.display = 'none';
+        if (typeof updateRequestBadge === 'function') {
+            updateRequestBadge(-1);
+        }
+    }
+
+    // 3. Nếu là ca đang thực hiện hôm nay (Tab 3)
+    const targetBadge = document.getElementById(`status-badge-${id}`) || (String(id) === '8890' ? document.getElementById('status-badge-current') : null);
+    if (targetBadge) {
+        targetBadge.className = 'shift-status-pill';
+        targetBadge.style.background = '#fef2f2';
+        targetBadge.style.color = '#ef4444';
+        targetBadge.innerHTML = '<i class="fa-solid fa-ban" style="color: #ef4444;"></i> <span>Ca trực đã được hủy</span>';
+    }
+
+    const actionArea = document.getElementById('shiftCompletionActionArea');
+    if (actionArea && (String(id) === '8890' || String(id) === 'current')) {
+        actionArea.innerHTML = `
+            <div style="padding: 12px 18px; background: #fef2f2; border: 1.5px solid #fecaca; border-radius: 10px; color: #b91c1c; font-weight: 600; font-size: 13.5px;">
+                <i class="fa-solid fa-circle-xmark"></i> Ca trực hôm nay đã được hủy thành công.
+            </div>
+        `;
+    }
+
+    if (typeof showToast === 'function') {
+        showToast(`Đã hủy ca trực ${shiftCode} (${name}) thành công!`, 'success');
+    }
+}
+
+function submitNurseCancelShift(event) {
+    if (event) event.preventDefault();
+}
+
+// 3. Phía Staff mở modal xác thực yêu cầu hủy ca
+function openVerifyCancelModal(id) {
+    const apt = STAFF_APPOINTMENTS_DATA.find(a => String(a.id) === String(id));
+    if (!apt) return;
+
+    const idEl = document.getElementById('verifyCancelAptId');
+    const codeEl = document.getElementById('verifyCancelAptCode');
+    const patEl = document.getElementById('verifyCancelAptPatient');
+    const slotEl = document.getElementById('verifyCancelAptSlot');
+    const dateEl = document.getElementById('verifyCancelAptDate');
+    const nurseEl = document.getElementById('verifyCancelAptNurse');
+    const reasonEl = document.getElementById('verifyCancelNurseReason');
+    const noteEl = document.getElementById('verifyCancelStaffNote');
+
+    if (idEl) idEl.value = apt.id;
+    if (codeEl) codeEl.innerText = apt.code || `#BK-${apt.id}`;
+    if (patEl) patEl.innerText = apt.patient;
+    if (slotEl) slotEl.innerText = apt.slot || '14:00 - 16:30';
+    if (dateEl) dateEl.innerText = apt.date || '2026-10-11';
+    if (nurseEl) nurseEl.innerText = apt.nurseName || 'Điều dưỡng phụ trách';
+    if (reasonEl) reasonEl.innerText = apt.nurseCancelReason || 'Điều dưỡng bận ca đột xuất / có việc khẩn cấp.';
+    if (noteEl) noteEl.value = '';
+
+    openModal('verifyCancelModal');
+}
+
+// 4. Staff bấm Xác Nhận: Đồng ý hủy hoặc Từ chối hủy
+function confirmStaffCancelAction(action) {
+    const id = document.getElementById('verifyCancelAptId').value;
+    const noteEl = document.getElementById('verifyCancelStaffNote');
+    const staffNote = noteEl ? noteEl.value.trim() : '';
+
+    if (!staffNote) {
+        alert('Vui lòng nhập ghi chú của Staff trước khi xác nhận!');
+        if (noteEl) noteEl.focus();
+        return;
+    }
+
+    const apt = STAFF_APPOINTMENTS_DATA.find(a => String(a.id) === String(id));
+    if (!apt) return;
+
+    apt.staffCancelNote = staffNote;
+
+    if (action === 'approve') {
+        // Đồng ý hủy ca
+        apt.status = 'cancelled';
+
+        // Đồng bộ thông báo sang mảng khách hàng để Khách mở "HỒ SƠ ĐẶT CA" thấy ngay
+        let clientHistory = JSON.parse(localStorage.getItem('bbcare_client_appointments') || '[]');
+        let clientApt = clientHistory.find(c => String(c.id) === String(id) || c.code === apt.code);
+        if (clientApt) {
+            clientApt.status = 'cancelled';
+            clientApt.nurseCancelReason = apt.nurseCancelReason;
+            clientApt.staffCancelNote = staffNote;
+        } else {
+            clientHistory.unshift({
+                id: apt.id,
+                code: apt.code,
+                service: apt.service,
+                patient: apt.patient,
+                phone: apt.phone,
+                nurse: apt.nurseName,
+                date: apt.date,
+                slot: apt.slot,
+                status: 'cancelled',
+                nurseCancelReason: apt.nurseCancelReason,
+                staffCancelNote: staffNote
+            });
+        }
+        localStorage.setItem('bbcare_client_appointments', JSON.stringify(clientHistory));
+
+        if (typeof showToast === 'function') {
+            showToast(`Đã DUYỆT HỦY ca khám ${apt.code}. Hệ thống đã gửi thông báo đến Khách hàng để đặt lại ca!`, 'success');
+        }
+    } else {
+        // Bác bỏ yêu cầu hủy, y tá tiếp tục ca trực
+        apt.status = 'busy';
+        if (typeof showToast === 'function') {
+            showToast(`Đã BÁC BỎ yêu cầu hủy. Điều dưỡng tiếp tục phụ trách ca ${apt.code}.`, 'info');
+        }
+    }
+
+    // Lưu lại dữ liệu Staff và vẽ lại bảng
+    localStorage.setItem('bbcare_staff_appointments', JSON.stringify(STAFF_APPOINTMENTS_DATA));
+    closeModal('verifyCancelModal');
+    renderAppointmentsTable();
+}
+
+
+
+
+// Đồng bộ theo thời gian thực mỗi 2.5s và khi có đơn mới
+setInterval(function() {
+    if (typeof syncStaffAppointmentsFromBackend === 'function') {
+        syncStaffAppointmentsFromBackend();
+    }
+}, 2500);
+
+window.addEventListener('storage', function(e) {
+    if (e.key === 'bbcare_live_nurse_request' || e.key === 'bbcare_new_booking_timestamp') {
+        if (typeof syncStaffAppointmentsFromBackend === 'function') {
+            syncStaffAppointmentsFromBackend();
+        }
+    }
+});
+
+
+// =========================================================
+// TÍNH NĂNG XỬ LÝ HOÀN TIỀN 70% CHO NHÂN VIÊN VẬN HÀNH
+// =========================================================
+let currentStaffRefundingCode = null;
+
+window.openStaffRefundModal = function(codeOrId) {
+    if (!codeOrId) return;
+    
+    // Tìm trong STAFF_APPOINTMENTS_DATA hoặc localStorage bbcare_appointments_db
+    let apt = STAFF_APPOINTMENTS_DATA.find(x => x.code === codeOrId || String(x.id) === String(codeOrId) || x.rawId == codeOrId);
+    if (!apt) {
+        try {
+            const raw = localStorage.getItem('bbcare_appointments_db');
+            if (raw) {
+                const list = JSON.parse(raw);
+                apt = list.find(x => x.code === codeOrId || String(x.id) === String(codeOrId));
+            }
+        } catch(e) {}
+    }
+
+    if (!apt) {
+        alert('Không tìm thấy thông tin ca hẹn: ' + codeOrId);
+        return;
+    }
+
+    currentStaffRefundingCode = apt.code || codeOrId;
+    const cleanCode = currentStaffRefundingCode.startsWith('#') ? currentStaffRefundingCode : '#' + currentStaffRefundingCode;
+
+    const elCode = document.getElementById('staffRefundModalCode'); if (elCode) elCode.innerText = cleanCode;
+    const elAmount = document.getElementById('staffRefundAmountVal'); 
+    if (elAmount) elAmount.innerText = Number(apt.refundAmount || 0).toLocaleString() + ' VNĐ';
+    
+    let patientName = apt.patient || apt.patientName || 'Bệnh nhân';
+    if (patientName.includes('B?') || patientName.includes('NH?N')) patientName = 'Bệnh nhân';
+    const elPatient = document.getElementById('staffRefundPatient'); if (elPatient) elPatient.innerText = patientName;
+    
+    const elPhone = document.getElementById('staffRefundPhone'); if (elPhone) elPhone.innerText = apt.phone || apt.nursePhone || '0908 786 168';
+    const elService = document.getElementById('staffRefundService'); if (elService) elService.innerText = apt.service || apt.serviceName || 'Dịch vụ y tế';
+    
+    let reasonText = apt.cancelReason || 'Khách hàng yêu cầu hủy ca';
+    if (reasonText.includes('?')) {
+        reasonText = reasonText.replace(/thay \?\?i/g, 'thay đổi')
+                               .replace(/\?\?t xu\?t/g, 'đột xuất')
+                               .replace(/k\? ho\?ch/g, 'kế hoạch');
+    }
+    const elReason = document.getElementById('staffRefundReason'); if (elReason) elReason.innerText = reasonText;
+
+    // Hiển thị Ngân hàng hoặc Mã VietQR
+    const bankBox = document.getElementById('staffRefundBankDetails');
+    const qrBox = document.getElementById('staffRefundQrBox');
+    const qrImg = document.getElementById('staffRefundQrImg');
+
+    if (apt.refundQrImage) {
+        if (bankBox) bankBox.style.display = 'none';
+        if (qrBox) qrBox.style.display = 'block';
+        if (qrImg) qrImg.src = apt.refundQrImage;
+    } else {
+        if (bankBox) bankBox.style.display = 'flex';
+        if (qrBox) qrBox.style.display = 'none';
+
+        let bName = apt.refundBankName || 'Chờ khách cung cấp';
+        if (bName.includes('Ch?') || bName.includes('c?p')) bName = 'Chờ khách cung cấp';
+
+        let bAcc = apt.refundAccountNumber || ('Liên hệ SĐT: ' + (apt.phone || apt.nursePhone || '0908 786 168'));
+        if (bAcc.includes('Liên h?')) {
+            bAcc = bAcc.replace('Liên h?', 'Liên hệ');
+        }
+
+        let bHolder = apt.refundAccountHolder || patientName || 'BỆNH NHÂN';
+        if (bHolder.includes('B?') || bHolder.includes('NH?N') || bHolder === 'Khách hàng') {
+            bHolder = 'BỆNH NHÂN';
+        }
+
+        const elBank = document.getElementById('staffRefundBankName'); if (elBank) elBank.innerText = bName;
+        const elAcc = document.getElementById('staffRefundAccountNumber'); if (elAcc) elAcc.innerText = bAcc;
+        const elHolder = document.getElementById('staffRefundAccountHolder'); if (elHolder) elHolder.innerText = bHolder;
+    }
+
+    const refInput = document.getElementById('staffRefundRefInput');
+    if (refInput) refInput.value = '';
+
+    const modal = document.getElementById('staffRefundModal');
+    if (modal) modal.style.display = 'flex';
+};
+
+window.closeStaffRefundModal = function() {
+    const modal = document.getElementById('staffRefundModal');
+    if (modal) modal.style.display = 'none';
+};
+
+window.copyStaffRefundAccount = function() {
+    const elAcc = document.getElementById('staffRefundAccountNumber');
+    if (!elAcc) return;
+    const accNum = elAcc.innerText.trim();
+    if (navigator.clipboard) {
+        navigator.clipboard.writeText(accNum).then(() => {
+            showToast('Đã sao chép số tài khoản: ' + accNum);
+        }).catch(() => {
+            prompt('Sao chép số tài khoản:', accNum);
+        });
+    } else {
+        prompt('Sao chép số tài khoản:', accNum);
+    }
+};
+
+window.submitStaffRefund = async function() {
+    if (!currentStaffRefundingCode) return;
+    const refInput = document.getElementById('staffRefundRefInput');
+    const note = refInput ? refInput.value.trim() : 'Kế toán đã hoàn tất chuyển khoản 70%';
+
+    try {
+        const res = await fetch('/api/appointments/confirm-refund', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                code: currentStaffRefundingCode,
+                note: note || 'Kế toán đã hoàn tất chuyển khoản 70%'
+            })
+        });
+        const data = await res.json();
+        console.log('>> Kết quả confirm-refund API:', data);
+    } catch(err) {
+        console.warn('Lỗi gọi API /confirm-refund:', err);
+    }
+
+    // Cập nhật trạng thái trong bộ nhớ STAFF_APPOINTMENTS_DATA
+    STAFF_APPOINTMENTS_DATA.forEach(a => {
+        if (a.code === currentStaffRefundingCode || a.parentCode === currentStaffRefundingCode) {
+            a.refundStatus = 'REFUNDED';
+            a.refundNote = note;
+        }
+    });
+
+    // Cập nhật vào localStorage
+    try {
+        const raw = localStorage.getItem('bbcare_appointments_db');
+        if (raw) {
+            const list = JSON.parse(raw);
+            const cleanTarget = currentStaffRefundingCode.replace(/#/g, '').trim().toLowerCase();
+            const item = list.find(x => x.code && x.code.replace(/#/g, '').trim().toLowerCase() === cleanTarget);
+            if (item) {
+                item.refundStatus = 'REFUNDED';
+                item.refundNote = note;
+                localStorage.setItem('bbcare_appointments_db', JSON.stringify(list));
+            }
+        }
+    } catch(e) {}
+
+    // Bắn event để tab khách hàng tự đồng bộ
+    try {
+        localStorage.setItem('bbcare_refund_completed_event', JSON.stringify({
+            code: currentStaffRefundingCode,
+            note: note,
+            time: Date.now()
+        }));
+    } catch(e) {}
+
+    closeStaffRefundModal();
+    renderAppointmentsTable();
+    showToast('Xác nhận hoàn tiền 70% cho ca [' + currentStaffRefundingCode + '] thành công!');
+};
+
+// =========================================================
+// REAL-TIME SYNC: LẮNG NGHE SỰ KIỆN HỦY CA & YÊU CẦU HOÀN TIỀN TỪ USER
+// =========================================================
+window.addEventListener('storage', function(e) {
+    if (e.key === 'bbcare_appointment_cancelled_event' && e.newValue) {
+        try {
+            const data = JSON.parse(e.newValue);
+            showToast('🔔 Khách hàng vừa hủy ca [' + (data.code || '') + ']. Có thông tin nhận hoàn tiền 70%!');
+            if (typeof syncStaffAppointmentsFromBackend === 'function') {
+                syncStaffAppointmentsFromBackend();
+            } else if (typeof renderAppointmentsTable === 'function') {
+                renderAppointmentsTable();
+            }
+        } catch(_) {}
+    }
+});
+
+
+/* ==========================================================================
+   MA TRẬN LỊCH Y TÁ SẴN SÀNG (STAFF NURSE ROSTER - BI-DIRECTIONAL REAL-TIME)
+   ========================================================================== */
+
+let staffRosterWeekOffset = 0;
+let staffRosterBusyData = [];
+let staffRosterAppointments = [];
+let staffRosterNurses = [];
+
+function initStaffNurseTab() {
+    const rosterView = document.getElementById('staffNurseRosterViewContainer');
+    const isRosterVisible = rosterView && rosterView.style.display !== 'none';
+    if (isRosterVisible || !document.getElementById('staffNurseListViewContainer')) {
+        switchStaffNurseSubtab('roster');
+    } else {
+        switchStaffNurseSubtab('list');
+    }
+}
+window.initStaffNurseTab = initStaffNurseTab;
+
+function switchStaffNurseSubtab(tab) {
+    const btnRoster = document.getElementById('btnStaffNurseSubtabRoster');
+    const btnList = document.getElementById('btnStaffNurseSubtabList');
+    const rosterView = document.getElementById('staffNurseRosterViewContainer');
+    const listView = document.getElementById('staffNurseListViewContainer');
+    const navBar = document.getElementById('staffRosterWeekNav');
+
+    if (tab === 'roster') {
+        if (btnRoster) {
+            btnRoster.style.background = '#0284c7';
+            btnRoster.style.color = '#fff';
+            btnRoster.style.boxShadow = '0 2px 6px rgba(2,132,199,0.25)';
+        }
+        if (btnList) {
+            btnList.style.background = 'transparent';
+            btnList.style.color = '#475569';
+            btnList.style.boxShadow = 'none';
+        }
+        if (rosterView) rosterView.style.display = 'block';
+        if (listView) listView.style.display = 'none';
+        if (navBar) navBar.style.display = 'flex';
+        loadAndRenderStaffNurseRoster();
+    } else {
+        if (btnRoster) {
+            btnRoster.style.background = 'transparent';
+            btnRoster.style.color = '#475569';
+            btnRoster.style.boxShadow = 'none';
+        }
+        if (btnList) {
+            btnList.style.background = '#0284c7';
+            btnList.style.color = '#fff';
+            btnList.style.boxShadow = '0 2px 6px rgba(2,132,199,0.25)';
+        }
+        if (rosterView) rosterView.style.display = 'none';
+        if (listView) listView.style.display = 'block';
+        if (navBar) navBar.style.display = 'none';
+        if (typeof renderStaffNurseTable === 'function') {
+            renderStaffNurseTable();
+        }
+    }
+}
+window.switchStaffNurseSubtab = switchStaffNurseSubtab;
+
+function navigateStaffRosterWeek(delta) {
+    staffRosterWeekOffset += delta;
+    loadAndRenderStaffNurseRoster();
+}
+window.navigateStaffRosterWeek = navigateStaffRosterWeek;
+
+function resetStaffRosterToThisWeek() {
+    staffRosterWeekOffset = 0;
+    loadAndRenderStaffNurseRoster();
+}
+window.resetStaffRosterToThisWeek = resetStaffRosterToThisWeek;
+
+function getStaffRosterWeekDays() {
+    const today = new Date();
+    // Chuyển về đầu tuần (Thứ 2)
+    const dayOfWeek = today.getDay(); // 0 = CN, 1 = T2, ..., 6 = T7
+    const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+    const monday = new Date(today);
+    monday.setDate(today.getDate() + diffToMonday + (staffRosterWeekOffset * 7));
+    monday.setHours(0, 0, 0, 0);
+
+    const dayNames = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ Nhật'];
+    const dows = [2, 3, 4, 5, 6, 7, 8];
+
+    const weekDays = [];
+    for (let i = 0; i < 7; i++) {
+        const d = new Date(monday);
+        d.setDate(monday.getDate() + i);
+        const yyyy = d.getFullYear();
+        const mm = String(d.getMonth() + 1).padStart(2, '0');
+        const dd = String(d.getDate()).padStart(2, '0');
+        const dateStr = `${yyyy}-${mm}-${dd}`;
+        const isToday = (d.toDateString() === today.toDateString());
+        weekDays.push({
+            name: dayNames[i],
+            dow: dows[i],
+            date: d,
+            dateStr: dateStr,
+            displayDate: `${dd}/${mm}`,
+            isToday: isToday
+        });
+    }
+    return weekDays;
+}
+
+async function loadAndRenderStaffNurseRoster() {
+    const weekDays = getStaffRosterWeekDays();
+    const rangeText = document.getElementById('staffRosterWeekRangeText');
+    if (rangeText) {
+        rangeText.textContent = `Tuần: ${weekDays[0].displayDate} – ${weekDays[6].displayDate}/${weekDays[6].date.getFullYear()}`;
+    }
+
+    // 1. Fetch dữ liệu từ API
+    try {
+        const [resBusy, resAppts, resNurses] = await Promise.all([
+            fetch('/api/nurses/busy-schedules'),
+            fetch('/api/appointments'),
+            fetch('/api/nurses')
+        ]);
+        if (resBusy.ok) staffRosterBusyData = await resBusy.json() || [];
+        if (resAppts.ok) staffRosterAppointments = await resAppts.json() || [];
+        if (resNurses.ok) {
+            const apiNurses = await resNurses.json() || [];
+            // Đồng bộ avatar & chi tiết từ STAFF_NURSES_LIST nếu có
+            staffRosterNurses = apiNurses.map(an => {
+                const local = STAFF_NURSES_LIST.find(sn => sn.id === an.id || sn.key === an.id || sn.code === an.code);
+                return {
+                    id: an.id,
+                    code: an.code || (local ? local.code : ''),
+                    name: an.fullName || (local ? local.name : an.id),
+                    avatar: an.avatar || (local ? local.avatar : 'https://images.unsplash.com/photo-1594824813576-905ffeb52317?auto=format&fit=crop&q=80&w=300'),
+                    district: an.district || (local ? local.district : ''),
+                    phone: an.phone || (local ? local.phone : '')
+                };
+            });
+        }
+    } catch (e) {
+        console.warn('Lỗi tải dữ liệu Staff Roster:', e);
+    }
+
+    if (!staffRosterNurses || staffRosterNurses.length === 0) {
+        staffRosterNurses = STAFF_NURSES_LIST.map(sn => ({
+            id: sn.id || sn.key,
+            code: sn.code,
+            name: sn.name,
+            avatar: sn.avatar,
+            district: sn.district,
+            phone: sn.phone
+        }));
+    }
+
+    renderStaffRosterHeader(weekDays);
+    renderStaffRosterBody(weekDays);
+}
+window.loadAndRenderStaffNurseRoster = loadAndRenderStaffNurseRoster;
+
+function renderStaffRosterHeader(weekDays) {
+    const headRow = document.getElementById('staffRosterHeadRow');
+    if (!headRow) return;
+
+    let html = `
+        <th class="col-shift" style="width: 110px; background: #f8fafc; font-weight: 800; font-size: 13px; color: #334155; text-align: center; border-bottom: 2px solid #e2e8f0;">
+            <i class="fa-solid fa-clock" style="color: #0284c7; margin-right: 4px;"></i>Ca Trực
+        </th>
+    `;
+
+    weekDays.forEach(w => {
+        const bg = w.isToday ? '#eff6ff' : '#f8fafc';
+        const color = w.isToday ? '#0284c7' : '#1e293b';
+        const todayBadge = w.isToday ? '<span style="background: #0284c7; color: #fff; font-size: 9.5px; padding: 1px 6px; border-radius: 6px; margin-left: 4px; vertical-align: middle;">Hôm nay</span>' : '';
+        html += `
+            <th class="col-day" style="background: ${bg}; color: ${color}; font-weight: 800; font-size: 13px; text-align: center; border-bottom: 2px solid ${w.isToday ? '#38bdf8' : '#e2e8f0'};">
+                <div>${w.name} ${todayBadge}</div>
+                <div style="font-size: 11.5px; font-weight: 600; color: ${w.isToday ? '#0284c7' : '#64748b'}; margin-top: 2px;">${w.displayDate}</div>
+            </th>
+        `;
+    });
+
+    headRow.innerHTML = html;
+}
+
+function renderStaffRosterBody(weekDays) {
+    const tbody = document.getElementById('staffRosterBody');
+    if (!tbody) return;
+
+    const shifts = [
+        { code: 'MORNING', label: '🌅 Sáng', time: '07:00 – 12:00' },
+        { code: 'AFTERNOON', label: '🌤️ Chiều', time: '12:30 – 18:00' },
+        { code: 'EVENING', label: '🌆 Tối', time: '18:00 – 23:00' },
+        { code: 'NIGHT', label: '🌙 Khuya', time: '00:00 – 05:00' }
+    ];
+
+    let html = '';
+    shifts.forEach((sh, sIdx) => {
+        const rowBg = sIdx % 2 === 0 ? '#ffffff' : '#fbfcfd';
+        html += `<tr style="background: ${rowBg}; border-bottom: 1px solid #f1f5f9;">`;
+        html += `
+            <td class="col-shift" style="width: 110px; font-weight: 700; font-size: 12px; color: #1e293b; background: #f8fafc; border-right: 1.5px solid #e2e8f0; text-align: center; vertical-align: middle;">
+                <div style="font-size: 13px; color: #0f172a; font-weight: 800;">${sh.label}</div>
+                <div style="font-size: 10px; color: #64748b; margin-top: 2px;">${sh.time}</div>
+            </td>
+        `;
+
+        weekDays.forEach(w => {
+            const cellBg = w.isToday ? '#f0f9ff' : 'transparent';
+            const availableNurses = getAvailableNursesForSlot(w.dow, sh.code, w.dateStr);
+            const availCount = availableNurses.length;
+            const topAvatars = availableNurses.slice(0, 3);
+            const remaining = availCount - topAvatars.length;
+
+            let miniAvatarsHtml = '';
+            if (availCount > 0) {
+                miniAvatarsHtml = `
+                    <div style="display: flex; align-items: center; justify-content: center; margin-top: 3px;">
+                        <div style="display: inline-flex; align-items: center; margin-left: 5px;">
+                            ${topAvatars.map(n => `
+                                <img src="${n.avatar}" alt="${n.name}" style="width: 20px; height: 20px; border-radius: 50%; object-fit: cover; border: 1.5px solid #fff; margin-left: -5px; box-shadow: 0 1px 2px rgba(0,0,0,0.12);" onerror="this.src='https://images.unsplash.com/photo-1594824813576-905ffeb52317?auto=format&fit=crop&q=80&w=300'">
+                            `).join('')}
+                            ${remaining > 0 ? `<span style="background: #e2e8f0; color: #334155; font-size: 8.5px; font-weight: 800; padding: 1px 4px; border-radius: 8px; margin-left: 2px;">+${remaining}</span>` : ''}
+                        </div>
+                    </div>
+                `;
+            }
+
+            html += `
+                <td class="col-day" style="background: ${cellBg}; vertical-align: middle; padding: 6px 4px; text-align: center;">
+                    <div class="staff-roster-slot-card" onclick="openStaffSlotDetailPopup(${w.dow}, '${sh.code}', '${sh.label}', '${w.name}', '${w.dateStr}')"
+                         style="background: ${availCount > 0 ? '#f0fdf4' : '#fafafa'}; border: 1px solid ${availCount > 0 ? '#86efac' : '#cbd5e1'}; border-radius: 9px; padding: 7px 4px; cursor: pointer; transition: all 0.18s ease; text-align: center; box-shadow: 0 1px 3px rgba(0,0,0,0.03);"
+                         onmouseover="this.style.transform='translateY(-1px)'; this.style.borderColor='#0284c7'; this.style.boxShadow='0 3px 8px rgba(2,132,199,0.15)';"
+                         onmouseout="this.style.transform='none'; this.style.borderColor='${availCount > 0 ? '#86efac' : '#cbd5e1'}'; this.style.boxShadow='0 1px 3px rgba(0,0,0,0.03)';"
+                         title="Nhấn để mở popup xem danh sách & điều phối Y tá ca ${sh.label} - ${w.name}">
+                        
+                        <div style="font-size: 11px; font-weight: 800; color: ${availCount > 0 ? '#15803d' : '#94a3b8'}; display: inline-flex; align-items: center; gap: 4px;">
+                            <i class="fa-solid ${availCount > 0 ? 'fa-circle-check' : 'fa-circle-xmark'}" style="font-size: 9.5px;"></i>
+                            <span>${availCount > 0 ? `<strong>${availCount}</strong> Sẵn sàng` : 'Chưa có y tá'}</span>
+                        </div>
+                        
+                        ${miniAvatarsHtml}
+                        
+                        <div style="font-size: 8.5px; font-weight: 700; color: #0284c7; margin-top: 3px; display: flex; align-items: center; justify-content: center; gap: 2px;">
+                            <span>Xem & Gán</span> <i class="fa-solid fa-arrow-right" style="font-size: 7px;"></i>
+                        </div>
+                    </div>
+                </td>
+            `;
+        });
+
+        html += `</tr>`;
+    });
+
+    tbody.innerHTML = html;
+}
+
+function getAvailableNursesForSlot(dow, shiftCode, dateStr) {
+    return staffRosterNurses.filter(n => {
+        const isBusy = checkNurseBusyInSlot(n.id, dow, shiftCode, dateStr);
+        return !isBusy;
+    });
+}
+
+function checkNurseBusyInSlot(nurseId, dow, shiftCode, dateStr) {
+    // 1. Kiểm tra lịch bận cố định tuần (nurse_busy_schedules)
+    const busyMatch = staffRosterBusyData.find(b => {
+        if (b.nurseId !== nurseId) return false;
+        if (Number(b.dayOfWeek) !== Number(dow)) return false;
+
+        if (b.busyType === 'ALL_SHIFT') {
+            return (b.shiftSlot || '').toUpperCase() === shiftCode.toUpperCase();
+        }
+        if (b.busyType === 'ALL_DAY') {
+            return true;
+        }
+        if (b.busyType === 'TIME_RANGE') {
+            if (b.shiftSlot && b.shiftSlot.toUpperCase() === shiftCode.toUpperCase()) return true;
+            const slotHours = {
+                'MORNING': [7, 12],
+                'AFTERNOON': [12.5, 18],
+                'EVENING': [18, 23],
+                'NIGHT': [0, 5]
+            };
+            const range = slotHours[shiftCode];
+            if (range && b.startTime && b.endTime) {
+                const parseH = (t) => {
+                    const p = t.split(':');
+                    return parseFloat(p[0]) + (parseFloat(p[1] || 0) / 60);
+                };
+                const st = parseH(b.startTime);
+                const et = parseH(b.endTime);
+                if (st < range[1] && et > range[0]) return true;
+            }
+        }
+        return false;
+    });
+
+    if (busyMatch) return true;
+
+    // 2. Kiểm tra có ca khám đã xác nhận trong appointments ngày hôm đó không
+    if (dateStr && staffRosterAppointments && staffRosterAppointments.length > 0) {
+        const apptConflict = staffRosterAppointments.find(a => {
+            const aNurse = a.nurseId || a.assignedNurseKey;
+            if (aNurse !== nurseId) return false;
+            if (a.date !== dateStr) return false;
+            if (a.status === 'cancelled' || a.status === 'completed') return false;
+
+            const aSlot = (a.timeSlot || a.shiftSlot || '').toUpperCase();
+            if (aSlot.includes(shiftCode) || (shiftCode === 'MORNING' && aSlot.includes('SÁNG')) ||
+                (shiftCode === 'AFTERNOON' && aSlot.includes('CHIỀU')) ||
+                (shiftCode === 'EVENING' && aSlot.includes('TỐI'))) {
+                return true;
+            }
+            return false;
+        });
+        if (apptConflict) return true;
+    }
+
+    return false;
+}
+
+// ==========================================================================
+// POPUP CHI TIẾT & ĐIỀU PHỐI DANH SÁCH Y TÁ (SẴN SÀNG & BẬN)
+// ==========================================================================
+
+let currentAssignSlotInfo = null;
+
+function openStaffSlotDetailPopup(dow, shiftCode, shiftLabel, dayName, dateStr) {
+    currentAssignSlotInfo = { dow, shiftCode, shiftLabel, dayName, dateStr };
+    const modalTitle = document.getElementById('staffAssignModalTitle');
+    const modalSub = document.getElementById('staffAssignModalSub');
+    if (modalTitle) {
+        modalTitle.innerHTML = `<i class="fa-solid fa-calendar-check" style="color: var(--primary, #0284c7); margin-right: 6px;"></i>Điều Phối Y Tá: <strong>${shiftLabel}</strong> – <strong>${dayName}</strong> (${dateStr})`;
+    }
+    if (modalSub) {
+        modalSub.textContent = `Xem danh sách y tá sẵn sàng & hỗ trợ gán ca trực theo yêu cầu hỗ trợ`;
+    }
+
+    renderStaffSlotDetailPopupContent();
+    openModal('modalStaffAssignNurseToSlot');
+}
+window.openStaffSlotDetailPopup = openStaffSlotDetailPopup;
+window.openStaffAssignNurseModal = openStaffSlotDetailPopup;
+
+function renderStaffSlotDetailPopupContent() {
+    if (!currentAssignSlotInfo) return;
+    const { dow, shiftCode, shiftLabel, dayName, dateStr } = currentAssignSlotInfo;
+    const container = document.getElementById('staffAssignNurseListOptions');
+    if (!container) return;
+
+    const availableNurses = getAvailableNursesForSlot(dow, shiftCode, dateStr);
+    const availableIds = new Set(availableNurses.map(n => n.id));
+    const busyNurses = staffRosterNurses.filter(n => !availableIds.has(n.id));
+
+    let html = '';
+
+    // PHẦN 1: ĐIỀU DƯỠNG ĐANG SẴN SÀNG
+    html += `
+        <div style="background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 12px; padding: 12px 14px; margin-bottom: 12px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <span style="font-size: 13px; font-weight: 800; color: #15803d; display: flex; align-items: center; gap: 6px;">
+                    <i class="fa-solid fa-circle-check"></i> ĐANG SẴN SÀNG TRỰC (${availableNurses.length})
+                </span>
+                <span style="font-size: 11px; color: #166534; font-weight: 600;">Có thể tiếp nhận thêm ca</span>
+            </div>
+            ${availableNurses.length === 0 ? 
+                `<div style="font-size: 12px; color: #64748b; font-style: italic; padding: 6px 0;">Không có điều dưỡng nào đang rảnh trong ca này.</div>` :
+                `<div style="display: flex; flex-direction: column; gap: 8px;">
+                    ${availableNurses.map(n => `
+                        <div style="display: flex; align-items: center; justify-content: space-between; background: #fff; padding: 8px 12px; border-radius: 9px; border: 1px solid #dcfce7; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
+                            <div style="display: flex; align-items: center; gap: 9px;">
+                                <img src="${n.avatar}" style="width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 1.5px solid #22c55e;" onerror="this.src='https://images.unsplash.com/photo-1594824813576-905ffeb52317?auto=format&fit=crop&q=80&w=300'">
+                                <div>
+                                    <div style="font-size: 13px; font-weight: 800; color: #0f172a;">${n.name}</div>
+                                    <div style="font-size: 11px; color: #64748b;">
+                                        <span style="color: #0284c7; font-weight: 700;">${n.code || ''}</span> • 📍 ${n.district || 'Đà Nẵng'} • 📞 ${n.phone || ''}
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <button type="button" onclick="staffRemoveNurseFromSlot('${n.id}', ${dow}, '${shiftCode}', '${n.name}')"
+                                        style="background: #fff; color: #ef4444; border: 1px solid #fca5a5; padding: 5px 10px; border-radius: 7px; font-size: 11px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; transition: all 0.15s;"
+                                        onmouseover="this.style.background='#fee2e2';"
+                                        onmouseout="this.style.background='#fff';"
+                                        title="Chuyển sang BẬN (nếu y tá nhờ báo bận)">
+                                    <i class="fa-solid fa-user-minus"></i> Gỡ (Báo bận)
+                                </button>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>`
+            }
+        </div>
+    `;
+
+    // PHẦN 2: ĐIỀU DƯỠNG ĐANG BẬN / NGHỈ (CÓ THỂ GÁN VÀO SẴN SÀNG)
+    html += `
+        <div style="background: #fff7ed; border: 1px solid #fed7aa; border-radius: 12px; padding: 12px 14px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+                <span style="font-size: 13px; font-weight: 800; color: #c2410c; display: flex; align-items: center; gap: 6px;">
+                    <i class="fa-solid fa-clock-rotate-left"></i> ĐANG BẬN / NGHỈ (${busyNurses.length})
+                </span>
+                <span style="font-size: 11px; color: #9a3412; font-weight: 600;">Staff có thể gán giúp vào Sẵn sàng</span>
+            </div>
+            ${busyNurses.length === 0 ? 
+                `<div style="font-size: 12px; color: #64748b; font-style: italic; padding: 6px 0;">Tất cả điều dưỡng đều đang sẵn sàng!</div>` :
+                `<div style="display: flex; flex-direction: column; gap: 8px;">
+                    ${busyNurses.map(n => `
+                        <div style="display: flex; align-items: center; justify-content: space-between; background: #fff; padding: 8px 12px; border-radius: 9px; border: 1px solid #ffedd5; box-shadow: 0 1px 3px rgba(0,0,0,0.03);">
+                            <div style="display: flex; align-items: center; gap: 9px;">
+                                <img src="${n.avatar}" style="width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 1.5px solid #cbd5e1;" onerror="this.src='https://images.unsplash.com/photo-1594824813576-905ffeb52317?auto=format&fit=crop&q=80&w=300'">
+                                <div>
+                                    <div style="font-size: 13px; font-weight: 800; color: #334155;">${n.name}</div>
+                                    <div style="font-size: 11px; color: #64748b;">
+                                        <span style="color: #64748b; font-weight: 600;">${n.code || ''}</span> • 📍 ${n.district || 'Đà Nẵng'}
+                                    </div>
+                                </div>
+                            </div>
+                            <div>
+                                <button type="button" onclick="staffAssignNurseToSlot('${n.id}', ${dow}, '${shiftCode}', '${n.name}')"
+                                        style="background: #0284c7; color: #fff; border: none; padding: 5px 12px; border-radius: 7px; font-size: 11px; font-weight: 700; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; box-shadow: 0 2px 5px rgba(2,132,199,0.25); transition: all 0.15s;"
+                                        onmouseover="this.style.background='#0369a1';"
+                                        onmouseout="this.style.background='#0284c7';"
+                                        title="Gán y tá này vào trạng thái Sẵn sàng">
+                                    <i class="fa-solid fa-user-plus"></i> Gán vào Sẵn sàng
+                                </button>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>`
+            }
+        </div>
+    `;
+
+    container.innerHTML = html;
+}
+
+async function staffAssignNurseToSlot(nurseId, dow, shiftCode, nurseName) {
+    try {
+        const busyRecords = staffRosterBusyData.filter(b => {
+            return b.nurseId === nurseId && Number(b.dayOfWeek) === Number(dow);
+        });
+
+        for (const b of busyRecords) {
+            await fetch('/api/nurses/busy-schedules/' + b.id, { method: 'DELETE' });
+        }
+
+        if (typeof showToast === 'function') {
+            showToast(`Đã gán ${nurseName} vào trạng thái SẴN SÀNG ca trực!`, 'success');
+        }
+
+        // BẮN SỰ KIỆN ĐỒNG BỘ 2 CHIỀU CHO CỔNG NURSE
+        try { localStorage.setItem('bbcare_busy_sync_event', Date.now().toString()); } catch(e){}
+
+        // Tải lại dữ liệu bận và cập nhật popup + bảng roster
+        const resBusy = await fetch('/api/nurses/busy-schedules');
+        if (resBusy.ok) staffRosterBusyData = await resBusy.json() || [];
+
+        renderStaffSlotDetailPopupContent();
+        renderStaffRosterBody(getStaffRosterWeekDays());
+    } catch (e) {
+        console.error('Lỗi khi staff gán y tá vào slot:', e);
+        if (typeof showToast === 'function') showToast('Có lỗi khi gán y tá!', 'error');
+    }
+}
+window.staffAssignNurseToSlot = staffAssignNurseToSlot;
+
+async function staffRemoveNurseFromSlot(nurseId, dow, shiftCode, nurseName) {
+    if (!confirm(`Bạn có chắc muốn GỠ ${nurseName} khỏi ô sẵn sàng (đánh dấu BẬN theo yêu cầu hỗ trợ)?`)) {
+        return;
+    }
+
+    try {
+        const payload = {
+            nurseId,
+            dayOfWeek: dow,
+            busyType: 'ALL_SHIFT',
+            shiftSlot: shiftCode,
+            note: 'Staff cập nhật bận theo yêu cầu của Điều dưỡng'
+        };
+
+        const res = await fetch('/api/nurses/busy-schedules', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+
+        if (res.ok) {
+            if (typeof showToast === 'function') {
+                showToast(`Đã chuyển ${nurseName} sang trạng thái BẬN cho buổi này!`, 'info');
+            }
+
+            // BẮN SỰ KIỆN ĐỒNG BỘ 2 CHIỀU CHO CỔNG NURSE
+            try { localStorage.setItem('bbcare_busy_sync_event', Date.now().toString()); } catch(e){}
+
+            // Tải lại dữ liệu bận và cập nhật popup + bảng roster
+            const resBusy = await fetch('/api/nurses/busy-schedules');
+            if (resBusy.ok) staffRosterBusyData = await resBusy.json() || [];
+
+            renderStaffSlotDetailPopupContent();
+            renderStaffRosterBody(getStaffRosterWeekDays());
+        }
+    } catch (e) {
+        console.error('Lỗi khi staff gỡ y tá khỏi slot:', e);
+    }
+}
+window.staffRemoveNurseFromSlot = staffRemoveNurseFromSlot;
+
+// LẮNG NGHE ĐỒNG BỘ 2 CHIỀU VỚI CỔNG NURSE QUA STORAGE EVENT
+window.addEventListener('storage', (e) => {
+    if (e.key === 'bbcare_busy_sync_event') {
+        console.log('[Staff Sync] Nhận tín hiệu cập nhật từ Nurse, tải lại bảng lịch sẵn sàng...');
+        if (typeof loadAndRenderStaffNurseRoster === 'function') {
+            loadAndRenderStaffNurseRoster();
+        }
+    }
+});
