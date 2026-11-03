@@ -1738,7 +1738,7 @@ function renderProfilePage(skipSync = false) {
     const isSelected = curDateStr === normDate(selectedProfDate);
     const isToday = curDateStr === (typeof ymd === 'function' ? ymd(0) : '2026-10-14');
 
-    const cellTooltip = (isToday ? "Hôm nay: " : "") + curDateStr;
+    const cellTooltip = curDateStr;
     const dayTimes = apptsInDay.map(x => resolveExactShiftDisplay(x.day?.slot || x.appt?.timeRange || x.appt?.time, x.appt, x.day)).filter(Boolean).join(", ");
     const fullCellTitle = dayTimes ? (cellTooltip + " • " + dayTimes) : cellTooltip;
     calCells += `
@@ -1920,7 +1920,7 @@ function renderProfilePage(skipSync = false) {
         <div class="pcal-month-head">
           <div class="pcal-head-top">
             <span class="pcal-badge-hdr"><i class="fa-solid fa-book-medical"></i> SỔ LỊCH CHĂM SÓC</span>
-            <button type="button" class="pcal-today-btn" onclick="gotoTodayProfCal()"><i class="fa-solid fa-clock-rotate-left"></i> Hôm nay</button>
+            <button type="button" class="pcal-today-btn" style="display:none!important;" onclick="gotoTodayProfCal()"><i class="fa-solid fa-clock-rotate-left"></i> Hôm nay</button>
           </div>
           <div class="pcal-month-nav">
             <button type="button" class="pcal-nav-btn" onclick="changeProfCalMonth(-1)" title="Tháng trước">&lt;</button>
@@ -1965,7 +1965,7 @@ function renderProfilePage(skipSync = false) {
               <div class="pcs-title-vitals-row">
                 <h3 class="pcs-panel-title">
                   Nhật Ký Chăm Sóc: Ngày ${safeDmy(selectedProfDate)}
-                  ${selectedProfDate === '2026-10-10' ? '<span class="pcs-today-tag">Hôm nay</span>' : ''}
+                  
                 </h3>
 
               </div>

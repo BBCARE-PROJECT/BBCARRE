@@ -145,15 +145,19 @@ if (typeof window !== 'undefined') {
 // HÀM TÍNH TOÁN DANH SÁCH TẤT CẢ CÁC NGÀY TRỰC (ĐỒNG BỘ THEO TUẦN / THÁNG / LỊCH)
 // =========================================================================
 function getCalculatedBookingDates() {
-  const defaultDate = B.dateStr || (B.pickedDates && B.pickedDates[0]) || (typeof ymd === 'function' ? ymd(0) : new Date().toISOString().slice(0, 10));
-
-  if (!B.timeMode || B.timeMode === 'custom' || B.timeMode === 'day') {
-    if (B.pickedDates && Array.isArray(B.pickedDates) && B.pickedDates.length > 0) {
-      return [...B.pickedDates].sort();
-    }
-    return [defaultDate];
+  if (B.pickedDates && Array.isArray(B.pickedDates) && B.pickedDates.length > 0) {
+    return [...B.pickedDates].sort();
   }
-  const startDateStr = defaultDate;
+  if (!B.timeMode || B.timeMode === 'custom' || B.timeMode === 'day') {
+    if (B.dateStr) {
+      return [B.dateStr];
+    }
+    return []; // Khong mac dinh chon ngay nao neu chua click chon
+  }
+  const startDateStr = B.dateStr;
+  if (!startDateStr) {
+    return [];
+  }
   const startDate = new Date(startDateStr + 'T00:00:00');
 
   if (B.timeMode === 'week') {
@@ -1455,7 +1459,7 @@ function resetBooking(initialSkillKey = null){
     timingMode:'preset', shiftKey:'CA_2H', shiftChosen:false,
     timeDropdownOpen:false, timeActiveTab:'preset',
     step2Tab:'shift', tab2Open:false,
-    customStartTime:'08:00', customEndTime:'12:00', timeMode:'', pickedDates: [], calMonth:new Date().getMonth(), calYear:new Date().getFullYear(), dateStr:ymd(0), customDays:3,
+    customStartTime:'08:00', customEndTime:'12:00', timeMode:'', pickedDates: [], calMonth:new Date().getMonth(), calYear:new Date().getFullYear(), dateStr:'', customDays:3,
     selectedDaysOfWeek:[1,3,5], weekDuration: 1, monthModeType:'full30',
     customMonthDaysCount:20,
     cardType:'VISA', cardBank:'VCB',
@@ -2005,14 +2009,14 @@ function renderStep2CalendarBooklet(){
       cellBorder = '1px solid #cbd5e1';
       cellBg = '#ffffff';
       numColor = '#0f172a';
-      pillBadge = `<span class="day-badge" style="color:#64748b;font-size:8px;font-weight:700;display:inline-block;line-height:1;margin-top:1px;">Nay</span>`;
+      pillBadge = '';
     }
 
     calCells += `
       <div class="tw-pcal-cell ${isDraftNew ? 'selected' : ''} ${isPast ? 'is-past' : ''}" 
            style="height:36px;border-radius:6px;background:${cellBg};border:${cellBorder};box-shadow:${cellShadow};display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1px;cursor:${isPast ? 'not-allowed' : 'pointer'};position:relative;user-select:none;transition:all 0.15s ease;box-sizing:border-box;"
            data-act="${isPast ? '' : 'calCellClick'}" data-v="${curDateStr}" 
-           title="${isToday ? 'Hôm nay: ' : ''}${curDateStr}${isDraftNew ? ' (Đang chọn đặt mới)' : ''}">
+           title="${curDateStr}${isDraftNew ? ' (Đang chọn đặt mới)' : ''}">
         <span class="day-num" style="font-size:12.5px;font-weight:${isDraftNew ? '900' : '800'};color:${numColor};line-height:1.1;">${d}</span>
         ${pillBadge}
       </div>
@@ -2037,9 +2041,7 @@ function renderStep2CalendarBooklet(){
           <span style="font-size:9.5px;font-weight:800;color:#e0f2fe;background:rgba(255,255,255,0.18);padding:2px 7px;border-radius:12px;display:inline-flex;align-items:center;gap:4px;letter-spacing:0.3px;border:1px solid rgba(255,255,255,0.25);">
             <i class="fa-solid fa-calendar-days"></i> SỔ LỊCH CHĂM SÓC
           </span>
-          <button type="button" data-act="calToday" style="background:rgba(255,255,255,0.2);border:1px solid rgba(255,255,255,0.35);color:#ffffff;font-size:9.5px;font-weight:700;padding:2px 7px;border-radius:5px;cursor:pointer;display:inline-flex;align-items:center;gap:3px;transition:all .15s;">
-            <i class="fa-solid fa-clock-rotate-left" style="font-size:8.5px;"></i> Hôm nay
-          </button>
+<!-- Hide calToday button -->
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;">
           <button type="button" data-act="calPrev" style="width:24px;height:24px;border-radius:50%;background:rgba(255,255,255,0.25);border:1px solid rgba(255,255,255,0.4);color:#ffffff;font-weight:900;font-size:11px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;" title="Tháng trước">
@@ -2197,7 +2199,7 @@ function renderStep2WeekStrip() {
     } else if (isToday) {
       cardBorder = '1.5px solid #cbd5e1';
       cardBg = '#ffffff';
-      badgeHtml = `<span style="color:#64748b;font-size:9px;font-weight:700;margin-top:2px;">Nay</span>`;
+      badgeHtml = `<span style="font-size:9.5px;color:#94a3b8;margin-top:2px;">·</span>`;
     }
 
     daysHtml += `
