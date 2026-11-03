@@ -163,7 +163,7 @@ if (typeof window.switchTab !== 'function') {
             if (match) match.classList.add('active');
         }
         if (typeof updateNurseTopbarMode === 'function') updateNurseTopbarMode(tabId);
-        if (tabId === 'tab-requests' && typeof renderPendingNurseRequestsList === 'function') renderPendingNurseRequestsList();
+        if (tabId === 'tab-requests' && typeof renderPendingNurseRequestsList === 'function') renderPendingNurseRequestsList(liveNursePendingList);
         else if (tabId === 'tab-active-shifts' && typeof loadNurseRealAppointments === 'function') loadNurseRealAppointments();
         else if (tabId === 'tab-dashboard' && typeof renderNurseDashboardBanner === 'function') renderNurseDashboardBanner();
     };
@@ -921,8 +921,13 @@ async function checkIncomingLiveNurseRequest() {
 
         const tabReq = document.getElementById('tab-requests');
         if (tabReq && tabReq.classList.contains('active')) {
+            if (tabReq.querySelector('input:focus, select:focus, textarea:focus')) {
+                return; // Đang tương tác, không re-render làm giật màn hình
+            }
+            const container = document.getElementById('nurseShiftRequestsContainer');
+            const hasCards = container && container.querySelector('[id^="nurse-request-card-"]');
             const newSig = list.map(a => `${a.id}_${a.status}_${a.code}_${a.scheduleDaysJson || ''}`).join('|');
-            if (window._lastRenderedPendingSig !== newSig) {
+            if (window._lastRenderedPendingSig !== newSig || (list.length > 0 && !hasCards)) {
                 window._lastRenderedPendingSig = newSig;
                 renderPendingNurseRequestsList(liveNursePendingList);
             }
@@ -1009,7 +1014,7 @@ function navigateToNewRequestsTab(apptId) {
         const link = document.querySelector('.sidebar-link[onclick*="tab-requests"]');
         switchTab('tab-requests', link);
     }
-    renderPendingNurseRequestsList();
+    renderPendingNurseRequestsList(liveNursePendingList);
     setTimeout(function() {
         const target = document.getElementById('nurse-request-card-' + apptId);
         if (target) {
@@ -1034,7 +1039,7 @@ async function switchNurseSubtab(type) {
     } else {
         if (btnConfirmed) btnConfirmed.classList.remove('active');
         if (btnPending) btnPending.classList.add('active');
-        renderPendingNurseRequestsList();
+        renderPendingNurseRequestsList(liveNursePendingList);
     }
 }
 
@@ -1199,12 +1204,37 @@ async function renderPendingNurseRequestsList(providedList) {
     if (!container) return;
 
     let list = providedList;
-    if (!list) {
-        try {
-            const curNId = getActiveNurseId();
-            const res = await fetch('/api/appointments/pending' + (curNId ? ('?nurseId=' + encodeURIComponent(curNId)) : ''));
-            if (res.ok) list = await res.json();
-        } catch(e) {}
+    if (!list || !list.length) {
+        if (Array.isArray(liveNursePendingList) && liveNursePendingList.length > 0) {
+            list = [...liveNursePendingList];
+        } else {
+            try {
+                const curNId = getActiveNurseId();
+                const res = await fetch('/api/appointments/pending' + (curNId ? ('?nurseId=' + encodeURIComponent(curNId)) : ''));
+                if (res.ok) list = await res.json() || [];
+            } catch(e) {}
+
+            try {
+                const raw = localStorage.getItem('bbcare_live_nurse_request');
+                if (raw) {
+                    const liveReq = JSON.parse(raw);
+                    if (liveReq && liveReq.id) {
+                        const isConfirmed = (liveReq.status && liveReq.status.toLowerCase() === 'confirmed') ||
+                                            (liveReq.scheduleConfirmed === true) ||
+                                            localStorage.getItem('bbcare_popup_confirmed_' + liveReq.id) ||
+                                            localStorage.getItem('bbcare_nurse_confirmed_' + liveReq.id);
+                        if (!isConfirmed) {
+                            const existIdx = list.findIndex(a => String(a.id) === String(liveReq.id) || (a.code && a.code === liveReq.code));
+                            if (existIdx >= 0) {
+                                list[existIdx] = { ...list[existIdx], ...liveReq };
+                            } else {
+                                list.unshift(liveReq);
+                            }
+                        }
+                    }
+                }
+            } catch(e) {}
+        }
     }
 
     // LỌC KHỬ TRÙNG LẶP THEO MÃ CA HẸN (Chỉ giữ 1 bản ghi mới nhất cho mỗi mã ca #BK-...)
@@ -1223,6 +1253,12 @@ async function renderPendingNurseRequestsList(providedList) {
     }
 
     if (!list || list.length === 0) {
+        const elCountPending = document.getElementById('nurseCountPending');
+        if (elCountPending) elCountPending.innerText = '0';
+        document.querySelectorAll('.request-count-badge').forEach(b => { b.innerText = '0'; b.style.display = 'none'; });
+        const elPending = document.getElementById('nurse-stat-pending');
+        if (elPending) elPending.innerText = '0';
+
         container.innerHTML = 
             '<div style="text-align:center;padding:48px 20px;background:#f8fafc;border-radius:16px;border:2px dashed #cbd5e1;margin:16px 0;">' +
                 '<div style="width:64px;height:64px;background:#e2e8f0;border-radius:50%;display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:26px;color:#94a3b8;"><i class="fa-solid fa-calendar-check"></i></div>' +
@@ -1556,12 +1592,24 @@ async function confirmAndSendMultiDaySchedule(apptId, customerPhone, customerNam
     const cleanCustomerPhone = String(customerPhone || '').replace(/\D/g, '');
     const shiftCount = selectedDays.length;
 
+    const matchedAppt = (liveNursePendingList || []).find(a => String(a.id) === String(apptId) || (a.code && a.code === apptCode)) || {};
+    const patientNameVal = matchedAppt.patientName || (document.querySelector('#nurse-request-card-' + apptId + ' .n-patient-name') ? document.querySelector('#nurse-request-card-' + apptId + ' .n-patient-name').innerText.trim() : 'Bệnh nhân');
+    const patientAddrVal = matchedAppt.patientAddress || (document.querySelector('#nurse-request-card-' + apptId + ' .n-patient-addr') ? document.querySelector('#nurse-request-card-' + apptId + ' .n-patient-addr').innerText.trim() : 'Đà Nẵng');
+    const serviceNameVal = matchedAppt.serviceName || 'Chăm sóc sức khỏe tại nhà';
+    const priceVal = matchedAppt.price || (shiftCount * 350000);
+
     const payload = {
+        code: apptCode,
         scheduleDaysJson: scheduleDaysJsonStr,
         nurseNotes: noteVal,
         nurseName: getActiveNurseName(),
         nurseId: getActiveNurseId(),
-        shiftCount: shiftCount
+        shiftCount: shiftCount,
+        patientName: patientNameVal,
+        patientPhone: cleanCustomerPhone,
+        patientAddress: patientAddrVal,
+        serviceName: serviceNameVal,
+        price: priceVal
     };
 
     try {
@@ -2295,7 +2343,7 @@ document.addEventListener('DOMContentLoaded', function() {
             updateNurseTopbarMode(tabId);
         }
         if (tabId === 'tab-requests') {
-            if (typeof renderPendingNurseRequestsList === 'function') renderPendingNurseRequestsList();
+            if (typeof renderPendingNurseRequestsList === 'function') renderPendingNurseRequestsList(liveNursePendingList);
         } else if (tabId === 'tab-active-shifts') {
             if (typeof loadNurseRealAppointments === 'function') loadNurseRealAppointments();
         } else if (tabId === 'tab-dashboard') {

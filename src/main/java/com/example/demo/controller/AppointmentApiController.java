@@ -103,7 +103,14 @@ public class AppointmentApiController {
             String nurseNotes = (String) payload.getOrDefault("nurseNotes", "Điều dưỡng đã xác nhận lịch trực chính thức");
             String nurseName = (String) payload.getOrDefault("nurseName", "ĐD. Nguyễn Thị Ánh Hồng");
             String nurseId = (String) payload.getOrDefault("nurseId", "hong");
-            Appointment updated = appointmentService.confirmOfficialSchedule(id, scheduleDaysJson, nurseNotes, nurseId);
+            String code = (String) payload.get("code");
+            String patientName = (String) payload.get("patientName");
+            String patientPhone = (String) payload.get("patientPhone");
+            String patientAddress = (String) payload.get("patientAddress");
+            String serviceName = (String) payload.get("serviceName");
+            Double price = payload.get("price") != null ? Double.valueOf(payload.get("price").toString()) : null;
+
+            Appointment updated = appointmentService.confirmOfficialSchedule(id, scheduleDaysJson, nurseNotes, nurseId, code, patientName, patientPhone, patientAddress, serviceName, price);
             String customerPhone = updated.getPatientPhone() != null ? updated.getPatientPhone() : "0908786168";
             String msg = "ĐIỀU DƯỠNG ĐÃ GỬI LỊCH CHÍNH THỨC: Ca hẹn " + updated.getCode() + " đã được xác nhận. Quý khách vui lòng kiểm tra trong Hồ Sơ Đặt Ca.";
             chatMessageService.sendMessage("NURSE", nurseName, "", nurseId, customerPhone, msg, "OFFICIAL_SCHEDULE", scheduleDaysJson, updated.getId());
