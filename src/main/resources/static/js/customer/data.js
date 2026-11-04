@@ -1,3 +1,55 @@
+function fixVietnameseEncoding(str) {
+  if (!str) return '';
+  let s = String(str);
+  try {
+    if (/[\u00C0-\u00FF]/.test(s) && (s.includes('Ãƒ') || s.includes('Ã¡Â»') || s.includes('Ã„') || s.includes('Ã¡Âº') || s.includes('Ã„â€˜') || s.includes('Nguyá»…n') || s.includes('NguyÃ¡Â»'))) {
+      const decoded = decodeURIComponent(escape(s));
+      if (decoded && !decoded.includes('')) s = decoded;
+    }
+  } catch(e) {}
+  return s
+    .replace(/ĐD\.\s*Nguy\?n\s*Th\?\s*Ánh\s*H\?ng/gi, 'ĐD. Nguyễn Thị Ánh Hồng')
+    .replace(/Nguy\?n\s*Th\?\s*Ánh\s*H\?ng/gi, 'Nguyễn Thị Ánh Hồng')
+    .replace(/Nguy\?n\s*Th\?/gi, 'Nguyễn Thị')
+    .replace(/Nguy\?n\s*V\?n\s*An/gi, 'Nguyễn Văn An')
+    .replace(/Nguy\?n/gi, 'Nguyễn')
+    .replace(/Th\?/gi, 'Thị')
+    .replace(/H\?ng/gi, 'Hồng')
+    .replace(/V\?n/gi, 'Văn')
+    .replace(/Đ\? N\?ng/gi, 'Đà Nẵng')
+    .replace(/S\?p tr\?c/gi, 'Sắp trực')
+    .replace(/ÐD/g, 'ĐD')
+    .replace(/Nguy[Ã¡a]Â»[\.\s\?]*n/gi, 'Nguyễn')
+    .replace(/Nguyá» n/gi, 'Nguyễn')
+    .replace(/Nguyá»…n/gi, 'Nguyễn')
+    .replace(/V[Ã„A]Æ’?n/gi, 'Văn')
+    .replace(/VÄƒn/gi, 'Văn')
+    .replace(/Ã„â€˜/gi, 'đ')
+    .replace(/Ä‘/gi, 'đ')
+    .replace(/Ä /gi, 'Đ')
+    .replace(/ÃƒÂ¡/gi, 'á')
+    .replace(/Ã¡/gi, 'á')
+    .replace(/Ãƒ /gi, 'à')
+    .replace(/Ã /gi, 'à')
+    .replace(/ÃƒÂ£/gi, 'ã')
+    .replace(/Ã£/gi, 'ã')
+    .replace(/ÃƒÂ©/gi, 'é')
+    .replace(/Ã©/gi, 'é')
+    .replace(/ÃƒÂ¨/gi, 'è')
+    .replace(/Ã¨/gi, 'è')
+    .replace(/ÃƒÂ³/gi, 'ó')
+    .replace(/Ã³/gi, 'ó')
+    .replace(/ÃƒÂ²/gi, 'ò')
+    .replace(/Ã²/gi, 'ò')
+    .replace(/ÃƒÂº/gi, 'ú')
+    .replace(/Ãº/gi, 'ú')
+    .replace(/ÃƒÂ¹/gi, 'ù')
+    .replace(/Ã¹/gi, 'ù')
+    .replace(/ÃƒÂ½/gi, 'ý')
+    .replace(/Ã½/gi, 'ý');
+}
+if (typeof window !== 'undefined') window.fixVietnameseEncoding = fixVietnameseEncoding;
+
 // Tự động dọn dẹp các cache lịch hẹn và thông tin y tá lỗi thời trong localStorage
 try {
   if (typeof localStorage !== 'undefined') {
@@ -1202,11 +1254,11 @@ function loadStoredAppointments() {
 
     if (isAn) {
       // Đảm bảo dữ liệu ca của khách hàng Nguyễn Văn An luôn luôn được khôi phục đầy đủ 100% khi đăng nhập An
-      const isRestored = localStorage.getItem('bbcare_an_restored_v6');
+      const isRestored = localStorage.getItem('bbcare_an_restored_v7');
       if (!isRestored || !Array.isArray(stored) || stored.length === 0) {
         APPOINTMENTS_HISTORY = JSON.parse(JSON.stringify(DEFAULT_AN_APPOINTMENTS));
         localStorage.setItem(getApptStorageKey(), JSON.stringify(APPOINTMENTS_HISTORY));
-        localStorage.setItem('bbcare_an_restored_v6', 'true');
+        localStorage.setItem('bbcare_an_restored_v7', 'true');
         localStorage.removeItem('bbcare_clear_appointments_v3');
       } else {
         let cancelledList = [];

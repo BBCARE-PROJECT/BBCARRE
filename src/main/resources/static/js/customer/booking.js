@@ -490,8 +490,7 @@ async function proceedToStep4WithNurse(nurseId) {
     scheduleDaysJson: scheduleDaysJsonStr,
     dates: daysList.map(x => x.date),
     nurseId: B.nurseId || 'hong',
-    createdAt: timeStr,
-    status: 'pending'
+    createdAt: timeStr, status: 'pending', timestamp: Date.now()
   };
 
   try {
@@ -2330,8 +2329,7 @@ async function dispatchAutoBookingRequest() {
     scheduleDaysJson: scheduleDaysJsonStr,
     dates: daysList.map(x => x.date),
     nurseId: 'auto',
-    createdAt: timeStr,
-    status: 'pending'
+    createdAt: timeStr, status: 'pending', timestamp: Date.now()
   };
 
   try {

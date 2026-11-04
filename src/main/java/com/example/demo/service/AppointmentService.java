@@ -480,10 +480,10 @@ public class AppointmentService {
     // Đánh giá ca trực (chỉ khi ca đã hoàn thành / kết thúc giờ trực)
     // Lấy danh sách ca mới đang chờ xử lý (lọc thông minh theo lịch bận của y tá đối với ca Hệ thống chọn)
     public List<Appointment> getPendingAppointments(String nurseId) {
+        // Chỉ lấy những ca THỰC SỰ ĐANG CHỜ TIẾP NHẬN (status = pending).
+        // Khi một điều dưỡng đã xác nhận nhận ca (status = confirmed), ca đó NGAY LẬP TỨC biến mất khỏi mục chờ của tất cả điều dưỡng khác!
         List<Appointment> allPending = appointmentRepository.findAll().stream()
-                .filter(a -> "pending".equalsIgnoreCase(a.getStatus()) ||
-                        (!"cancelled".equalsIgnoreCase(a.getStatus()) && !"completed".equalsIgnoreCase(a.getStatus()) &&
-                         (a.getNurse() == null || (a.getScheduleDaysJson() != null && (a.getScheduleDaysJson().contains("\"nurseId\":\"auto\"") || a.getScheduleDaysJson().contains("\"nurseId\": \"auto\"") || a.getScheduleDaysJson().contains("\"nurseId\":\"none\"") || a.getScheduleDaysJson().contains("\"nurseId\": \"none\"") || a.getScheduleDaysJson().contains("\"nurseId\":\"\"") || a.getScheduleDaysJson().contains("\"nurseId\": \"\""))))))
+                .filter(a -> "pending".equalsIgnoreCase(a.getStatus()))
                 .toList();
 
         if (nurseId != null && !nurseId.trim().isEmpty() && !nurseId.equalsIgnoreCase("all")) {
@@ -491,21 +491,17 @@ public class AppointmentService {
             return allPending.stream()
                 .filter(a -> {
                     // 1. Ca được khách chọn đích danh điều dưỡng này
-                    if (a.getNurse() != null && a.getNurse().getId().equalsIgnoreCase(nid) && "pending".equalsIgnoreCase(a.getStatus())) {
+                    if (a.getNurse() != null && a.getNurse().getId().equalsIgnoreCase(nid)) {
                         return true;
                     }
-                    // 2. Ca "Để hệ thống chọn" (chưa có điều dưỡng hoặc còn buổi lẻ chưa có điều dưỡng)
-                    // 2. Ca co ngay nao duoc gan cho dieu duong nay trong JSON
+                    // 2. Ca có ngày nào được gán cho điều dưỡng này trong JSON
                     if (a.getScheduleDaysJson() != null && a.getScheduleDaysJson().toLowerCase().contains("\"nurseid\":\"" + nid + "\"")) {
                         return true;
                     }
-                    // 3. Ca mo (auto/none/chua co dieu duong): TAT CA dieu duong deu thay de chu dong tiep nhan!
+                    // 3. Ca mở do hệ thống chọn (chưa có điều dưỡng): TẤT CẢ điều dưỡng đều thấy để ai rảnh thì nhận trước!
                     boolean isOpenPool = (a.getNurse() == null) ||
                             (a.getScheduleDaysJson() != null && (a.getScheduleDaysJson().contains("\"nurseId\":\"auto\"") || a.getScheduleDaysJson().contains("\"nurseId\": \"auto\"") || a.getScheduleDaysJson().contains("\"nurseId\":\"none\"") || a.getScheduleDaysJson().contains("\"nurseId\": \"none\"") || a.getScheduleDaysJson().contains("\"nurseId\":\"\"") || a.getScheduleDaysJson().contains("\"nurseId\": \"\"")));
-                    if (isOpenPool) {
-                        return true;
-                    }
-                    return false;
+                    return isOpenPool;
                 })
                 .toList();
         }

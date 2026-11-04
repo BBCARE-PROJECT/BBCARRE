@@ -1868,8 +1868,8 @@ function renderProfilePage(skipSync = false) {
             </div>
             <div class="nurse-highlight-details">
               <div class="nurse-highlight-badge"><i class="fa-solid fa-user-nurse"></i> Điều dưỡng phụ trách</div>
-              <h3 class="nurse-highlight-name">${escapeHtml(nurseName)}</h3>
-              <div class="nurse-highlight-sub">${escapeHtml(nurseTitle)}</div>
+              <h3 class="nurse-highlight-name">${escapeHtml(typeof fixVietnameseEncoding === "function" ? fixVietnameseEncoding(nurseName) : nurseName)}</h3>
+              <div class="nurse-highlight-sub">${escapeHtml(typeof fixVietnameseEncoding === "function" ? fixVietnameseEncoding(nurseTitle) : nurseTitle)}</div>
               <div class="nurse-highlight-contact">
                 <span class="nurse-phone-badge-text"><i class="fa-solid fa-phone" style="font-size:11px;"></i> SĐT: <strong>${escapeHtml(nursePhone)}</strong></span>
               </div>

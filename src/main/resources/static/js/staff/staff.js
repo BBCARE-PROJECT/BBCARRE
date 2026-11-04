@@ -652,9 +652,12 @@ function renderStaffInventoryTable(customList) {
             <td><span class="badge-status ${item.typeBadge || 'badge-confirmed'}">${item.typeText || 'Thiết bị'}</span></td>
             <td><strong id="prod-price-${item.id}" style="color: var(--primary);">${item.price}</strong></td>
             <td><strong id="prod-stock-${item.id}">${item.stock} ${item.unit || 'sản phẩm'}</strong> sẵn sàng</td>
-            <td style="text-align: right;">
-                <button class="btn-action-sm btn-outline-sm" onclick="openEditProductModal('${item.id}', '${(item.name || '').replace(/'/g, "\\'")}', '${item.typeText}', '${item.price}', '${item.stock}', '${item.img}')">
-                    <i class="fa-solid fa-pen"></i> Sửa
+            <td style="text-align: right; white-space: nowrap;">
+                <button type="button" class="btn-action-sm btn-outline-sm" onclick="openEditProductModal('${item.id}')" style="cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+                    <i class="fa-solid fa-pen-to-square"></i> Sửa
+                </button>
+                <button type="button" class="btn-action-sm" style="color: #dc2626; background: #fee2e2; border: 1px solid #fca5a5; margin-left: 6px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; padding: 5px 10px; border-radius: 6px; font-weight: 750;" onclick="deleteStaffProduct('${item.id}')" title="Xóa sản phẩm này">
+                    <i class="fa-solid fa-trash-can"></i> Xóa
                 </button>
             </td>
         </tr>
@@ -719,8 +722,17 @@ function openEditProductModal(id, fallbackName, fallbackType, fallbackPrice, fal
     if (window.staffProductsList && Array.isArray(window.staffProductsList)) {
         p = window.staffProductsList.find(x => String(x.id || '').replace(/^#/, '').trim() === cleanId);
     }
+    if (!p && typeof getStoredInventory === 'function') {
+        const stored = getStoredInventory();
+        if (Array.isArray(stored)) {
+            p = stored.find(x => String(x.id || '').replace(/^#/, '').trim() === cleanId);
+        }
+    }
     if (!p && typeof PRODUCTS !== 'undefined' && Array.isArray(PRODUCTS)) {
         p = PRODUCTS.find(x => String(x.id || '').replace(/^#/, '').trim() === cleanId);
+    }
+    if (!p && typeof DEFAULT_STAFF_INVENTORY !== 'undefined' && Array.isArray(DEFAULT_STAFF_INVENTORY)) {
+        p = DEFAULT_STAFF_INVENTORY.find(x => String(x.id || '').replace(/^#/, '').trim() === cleanId);
     }
 
     const idEl = document.getElementById('editProdId');
@@ -740,11 +752,11 @@ function openEditProductModal(id, fallbackName, fallbackType, fallbackPrice, fal
     if (idEl) idEl.value = cleanId;
     if (codeEl) codeEl.value = cleanId.startsWith('#') ? cleanId : ('#' + cleanId);
 
-    const prodName = p ? p.name : (fallbackName || '');
+    const prodName = p ? (p.name || fallbackName || '') : (fallbackName || '');
     if (nameEl) nameEl.value = prodName;
 
     // Phân loại danh mục
-    const cat = p ? (p.category || 'hohap') : 'hohap';
+    const cat = p ? (p.category || p.cat || 'hohap') : 'hohap';
     if (catEl) catEl.value = cat;
 
     // Xác định chính xác hình thức và đơn giá từ sản phẩm (KHÔNG gán giá mặc định 200.000đ bậy bạ)
@@ -784,18 +796,19 @@ function openEditProductModal(id, fallbackName, fallbackType, fallbackPrice, fal
     if (buyEl) buyEl.value = bPrice;
     if (depositEl) depositEl.value = dPrice > 0 ? dPrice : (rPrice > 0 ? rPrice * 10 : 0);
 
-    const stock = p ? (p.stockQuantity != null ? p.stockQuantity : 10) : (Number(String(fallbackStock).replace(/[^0-9]/g, '')) || 10);
+    const stock = p ? (p.stockQuantity != null ? p.stockQuantity : (p.stock != null ? p.stock : 10)) : (Number(String(fallbackStock).replace(/[^0-9]/g, '')) || 10);
     if (stockEl) stockEl.value = stock;
 
-    // ẢNH SẢN PHẨM: Giữ ảnh cũ, không bắt buộc nhập lại
-    const existingImg = p ? (p.imageUrl || '') : (fallbackImg || '');
-    const defaultImg = existingImg || 'https://images.unsplash.com/photo-1584362917165-526a968579e8?auto=format&fit=crop&q=80&w=600';
+    // ẢNH SẢN PHẨM: Giữ nguyên ảnh cũ, tự động chuyển đổi nếu là Google link
+    const existingImg = p ? (p.imageUrl || p.img || '') : (fallbackImg || '');
+    const cleanImg = (typeof normalizeProductImageUrl === 'function') ? normalizeProductImageUrl(existingImg) : existingImg;
+    const defaultImg = cleanImg || 'https://images.unsplash.com/photo-1584362917165-526a968579e8?auto=format&fit=crop&q=80&w=600';
     if (urlEl) {
-        urlEl.value = existingImg;
-        urlEl.dataset.original = existingImg; // Lưu vết ảnh gốc của sản phẩm
+        urlEl.value = cleanImg;
+        urlEl.dataset.original = cleanImg;
     }
     if (prevEl) prevEl.src = defaultImg;
-    if (fileInput) fileInput.value = ''; // Reset file input
+    if (fileInput) fileInput.value = '';
 
     if (descEl) descEl.value = p ? (p.description || '') : '';
 
@@ -2142,8 +2155,19 @@ async function deleteStaffProduct(id) {
         if (typeof PRODUCTS !== 'undefined' && Array.isArray(PRODUCTS)) {
             PRODUCTS = PRODUCTS.filter(x => String(x.id || '').replace(/^#/, '').trim() !== cleanId);
         }
+        if (typeof getStoredInventory === 'function') {
+            let stored = getStoredInventory();
+            if (Array.isArray(stored)) {
+                stored = stored.filter(x => String(x.id || '').replace(/^#/, '').trim() !== cleanId);
+                saveStoredInventory(stored);
+            }
+        }
 
-        await syncStaffInventoryFromBackend();
+        // Xóa DOM trực tiếp
+        const row = document.getElementById('inv-row-' + cleanId) || document.getElementById('inv-row-#' + cleanId);
+        if (row) row.remove();
+
+        renderStaffInventoryTable();
         closeModal('editProductModal');
         localStorage.setItem('bbcare_products_updated_event', String(Date.now()));
         if (typeof showToast === 'function') {

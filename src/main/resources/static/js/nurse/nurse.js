@@ -182,9 +182,8 @@ if (typeof window.closeModal !== 'function') {
 }
 
 try {
-    if (!sessionStorage.getItem('bbcare_nurse_cleaned_v4')) {
-        sessionStorage.setItem('bbcare_nurse_cleaned_v4', 'true');
-        localStorage.removeItem('bbcare_live_nurse_request');
+    if (!sessionStorage.getItem('bbcare_nurse_cleaned_v5')) {
+        sessionStorage.setItem('bbcare_nurse_cleaned_v5', 'true');
         localStorage.removeItem('bbcare_live_nurse_response');
         localStorage.removeItem('bbcare_appointments_db');
         Object.keys(localStorage).forEach(k => {
@@ -194,6 +193,78 @@ try {
         });
     }
 } catch(e) {}
+
+// ĐỒNG BỘ ĐA TAB CHO Y TÁ: KHI 1 Y TÁ BẤM GỬI & CHỐT CA, CA ĐÓ BIẾN MẤT NGAY LẬP TỨC TRÊN MÀN HÌNH CÁC Y TÁ KHÁC
+const nurseSyncChannel = (typeof BroadcastChannel !== 'undefined') ? new BroadcastChannel('bbcare_nurse_sync') : null;
+
+function handleShiftClaimedRemotely(claimedApptId, claimedCode, claimerNurseName) {
+    if (!claimedApptId && !claimedCode) return;
+    try {
+        const rawLive = localStorage.getItem('bbcare_live_nurse_request');
+        if (rawLive) {
+            const parsed = JSON.parse(rawLive);
+            if (String(parsed.id) === String(claimedApptId) || parsed.code === claimedCode) {
+                localStorage.removeItem('bbcare_live_nurse_request');
+            }
+        }
+    } catch(e) {}
+
+    const cleanId = String(claimedApptId || '').replace(/^#/, '');
+    const cleanCode = String(claimedCode || '').replace(/^#/, '');
+
+    const card = document.getElementById('nurse-request-card-' + cleanId) || 
+                 document.querySelector('[id*="' + cleanCode + '"]');
+    if (card) {
+        card.style.transition = 'all 0.3s ease';
+        card.style.opacity = '0';
+        card.style.transform = 'scale(0.95)';
+        setTimeout(() => card.remove(), 300);
+    }
+
+    if (typeof closeOldestPendingModal === 'function') {
+        closeOldestPendingModal(cleanId);
+    }
+
+    liveNursePendingList = (liveNursePendingList || []).filter(a => 
+        String(a.id) !== cleanId && 
+        String(a.code || '').replace(/^#/, '') !== cleanCode
+    );
+    window._lastRenderedPendingSig = '';
+
+    const elCountPending = document.getElementById('nurseCountPending');
+    if (elCountPending) elCountPending.innerText = liveNursePendingList.length;
+    document.querySelectorAll('.request-count-badge').forEach(b => {
+        b.innerText = liveNursePendingList.length;
+        b.style.display = liveNursePendingList.length > 0 ? 'inline-block' : 'none';
+    });
+    const elPending = document.getElementById('nurse-stat-pending');
+    if (elPending) elPending.innerText = liveNursePendingList.length;
+
+    if (liveNursePendingList.length === 0 && typeof renderPendingNurseRequestsList === 'function') {
+        renderPendingNurseRequestsList([]);
+    }
+
+    if (typeof showToast === 'function' && claimerNurseName) {
+        showToast('ℹ️ Ca trực ' + (claimedCode || ('#' + cleanId)) + ' đã được ' + claimerNurseName + ' tiếp nhận trước.', 'info');
+    }
+}
+
+window.addEventListener('storage', function(e) {
+    if (e.key === 'bbcare_live_nurse_request_claimed' && e.newValue) {
+        try {
+            const data = JSON.parse(e.newValue);
+            handleShiftClaimedRemotely(data.appointmentId, data.code, data.nurseName);
+        } catch(err) {}
+    }
+});
+
+if (nurseSyncChannel) {
+    nurseSyncChannel.onmessage = function(ev) {
+        if (ev.data && ev.data.type === 'SHIFT_CLAIMED') {
+            handleShiftClaimedRemotely(ev.data.appointmentId, ev.data.code, ev.data.nurseName);
+        }
+    };
+}
 
 
 function fixVietnameseEncoding(str) {
@@ -880,19 +951,23 @@ async function checkIncomingLiveNurseRequest() {
             }
         } catch(e) {}
 
-        // 1. Kiểm tra dọn sạch liveReq nếu không hợp lệ hoặc đã được xác nhận
+        // 1. Kiểm tra dọn sạch liveReq nếu không hợp lệ hoặc đã được xác nhận / đã được nhận trước bởi y tá khác
         if (liveReq) {
+            const cleanCode = String(liveReq.code || '').replace(/^#/, '');
             const isInvalid = !liveReq.id || String(liveReq.id) === 'undefined' || (liveReq.code && String(liveReq.code).includes('undefined'));
             const isConfirmed = (liveReq.status && liveReq.status.toLowerCase() === 'confirmed') ||
                                 (liveReq.scheduleConfirmed === true) ||
-                                (liveReq.id && localStorage.getItem('bbcare_popup_confirmed_' + liveReq.id));
+                                (liveReq.id && localStorage.getItem('bbcare_popup_confirmed_' + liveReq.id)) ||
+                                (liveReq.id && localStorage.getItem('bbcare_nurse_confirmed_' + liveReq.id)) ||
+                                localStorage.getItem('bbcare_shift_claimed_' + cleanCode) ||
+                                localStorage.getItem('bbcare_shift_claimed_' + liveReq.id);
             if (isInvalid || isConfirmed) {
                 localStorage.removeItem('bbcare_live_nurse_request');
                 liveReq = null;
             }
         }
 
-        // 2. Lấy danh sách ca pending thực tế từ SQL Server
+        // 2. Lấy danh sách ca pending thực tế từ SQL Server (CHỈ LẤY status = pending)
         const curNId = getActiveNurseId();
         const res = await fetch('/api/appointments/pending' + (curNId ? ('?nurseId=' + encodeURIComponent(curNId)) : ''));
         let list = [];
@@ -900,24 +975,49 @@ async function checkIncomingLiveNurseRequest() {
             list = await res.json() || [];
         }
 
-        // Chỉ giữ các ca hợp lệ từ SQL có status là pending và chưa được y tá xác nhận
+        // Chỉ giữ các ca hợp lệ từ SQL có status là pending và chưa được y tá này xác nhận
         list = list.filter(a => a && a.id && String(a.id) !== 'undefined' && a.status === 'pending' && !localStorage.getItem('bbcare_nurse_confirmed_' + a.id));
 
         // 3. Nếu có liveReq hợp lệ, đối chiếu với danh sách SQL
         if (liveReq && liveReq.id) {
-            const existIdx = list.findIndex(a => String(a.id) === String(liveReq.id) || (a.code && a.code === liveReq.code));
-            if (existIdx >= 0) {
-                list[existIdx] = { ...list[existIdx], ...liveReq };
-                const item = list.splice(existIdx, 1)[0];
-                list.unshift(item);
+            const cleanCode = String(liveReq.code || '').replace(/^#/, '');
+            const isAlreadyClaimed = localStorage.getItem('bbcare_shift_claimed_' + cleanCode) ||
+                                     localStorage.getItem('bbcare_shift_claimed_' + liveReq.id) ||
+                                     localStorage.getItem('bbcare_nurse_confirmed_' + liveReq.id);
+            if (isAlreadyClaimed) {
+                localStorage.removeItem('bbcare_live_nurse_request');
+                liveReq = null;
             } else {
-                // Ca moi gui tu khach hang, du SQL chua kip tra ve thi Y TA VAN PHAI THAY NGAY LAP TUC!
-                list.unshift(liveReq);
+                const existIdx = list.findIndex(a => String(a.id) === String(liveReq.id) || (a.code && a.code === liveReq.code));
+                if (existIdx >= 0) {
+                    list[existIdx] = { ...list[existIdx], ...liveReq };
+                    const item = list.splice(existIdx, 1)[0];
+                    list.unshift(item);
+                } else {
+                    // Nếu ca liveReq gửi quá 30 giây mà SQL không còn trả về pending, chứng tỏ y tá khác đã chốt hoặc hủy -> Xóa!
+                    const reqAge = Date.now() - (liveReq.timestamp || (Date.now() - 45000));
+                    if (reqAge > 30000) {
+                        localStorage.removeItem('bbcare_live_nurse_request');
+                        liveReq = null;
+                    } else {
+                        list.unshift(liveReq);
+                    }
+                }
             }
         }
 
         liveNursePendingList = list;
         updateNurseDashboardStats(liveNursePendingList);
+
+        // LUÔN CẬP NHẬT ĐỒNG BỘ SỐ ĐẾM CA CHỜ TRÊN SUBTAB VÀ BADGE CHÍNH XÁC 100%
+        const countPendingEl = document.getElementById('nurseCountPending');
+        if (countPendingEl) countPendingEl.innerText = list.length;
+        document.querySelectorAll('.request-count-badge').forEach(b => {
+            b.innerText = list.length;
+            b.style.display = list.length > 0 ? 'inline-block' : 'none';
+        });
+        const elPending = document.getElementById('nurse-stat-pending');
+        if (elPending) elPending.innerText = list.length;
 
         const tabReq = document.getElementById('tab-requests');
         if (tabReq && tabReq.classList.contains('active')) {
@@ -1252,9 +1352,17 @@ async function renderPendingNurseRequestsList(providedList) {
         list = uniqueList;
     }
 
+    // LUÔN CẬP NHẬT ĐỒNG BỘ SỐ ĐẾM TRÊN SUBTAB VÀ BADGE VỚI SỐ LƯỢNG CA THỰC TẾ
+    const elCountPending = document.getElementById('nurseCountPending');
+    if (elCountPending) elCountPending.innerText = (list ? list.length : 0);
+    document.querySelectorAll('.request-count-badge').forEach(b => {
+        b.innerText = (list ? list.length : 0);
+        b.style.display = (list && list.length > 0) ? 'inline-block' : 'none';
+    });
+    const elPending = document.getElementById('nurse-stat-pending');
+    if (elPending) elPending.innerText = (list ? list.length : 0);
+
     if (!list || list.length === 0) {
-        const elCountPending = document.getElementById('nurseCountPending');
-        if (elCountPending) elCountPending.innerText = '0';
         document.querySelectorAll('.request-count-badge').forEach(b => { b.innerText = '0'; b.style.display = 'none'; });
         const elPending = document.getElementById('nurse-stat-pending');
         if (elPending) elPending.innerText = '0';
@@ -1644,6 +1752,23 @@ async function confirmAndSendMultiDaySchedule(apptId, customerPhone, customerNam
                 sessionStorage.setItem('bbcare_popup_dismissed_' + apptId, 'true');
                 localStorage.setItem('bbcare_popup_dismissed_' + apptId, 'true');
                 localStorage.removeItem('bbcare_live_nurse_request');
+
+                // PHÁT TÍN HIỆU ĐỒNG BỘ: Y TÁ NÀY ĐÃ NHẬN CA -> CÁC Y TÁ KHÁC XÓA NGAY LẬP TỨC
+                const cleanCodeStr = String(apptCode || '').replace(/#/g, '');
+                const claimMsg = {
+                    type: 'SHIFT_CLAIMED',
+                    appointmentId: apptId,
+                    code: apptCode,
+                    nurseId: getActiveNurseId(),
+                    nurseName: getActiveNurseName(),
+                    timestamp: Date.now()
+                };
+                localStorage.setItem('bbcare_shift_claimed_' + cleanCodeStr, 'true');
+                localStorage.setItem('bbcare_shift_claimed_' + apptId, 'true');
+                localStorage.setItem('bbcare_live_nurse_request_claimed', JSON.stringify(claimMsg));
+                if (typeof nurseSyncChannel !== 'undefined' && nurseSyncChannel) {
+                    nurseSyncChannel.postMessage(claimMsg);
+                }
             } catch(e) {}
             const modalToClose = document.getElementById('nurseOldestPendingModal');
             if (modalToClose) modalToClose.remove();

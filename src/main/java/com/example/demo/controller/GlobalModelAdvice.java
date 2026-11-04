@@ -13,3 +13,4 @@ public class GlobalModelAdvice {
         return buildVersion;
     }
 }
+
