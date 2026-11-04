@@ -1734,3 +1734,10 @@ textarea.form-control-custom {
     border-color: #0284c7;
     color: #0284c7;
 }
+
+/* Dam bao bang don hang thiet bi khong bi de len cac tab khac */
+#tab-equipment-orders:not(.active),
+#tab-equipment-return:not(.active),
+.tab-pane:not(.active) {
+    display: none !important;
+}

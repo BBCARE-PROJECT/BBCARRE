@@ -1,4 +1,4 @@
-package com.example.demo.config;
+﻿package com.example.demo.config;
 
 import com.example.demo.model.Appointment;
 import com.example.demo.model.Nurse;
@@ -449,5 +449,32 @@ public class DataInitializer implements CommandLineRunner {
             reviewRepository.saveAll(List.of(r1, r2, r3, r4));
             System.out.println(">> Đã khởi tạo Đánh giá khách hàng mẫu vào SQL Server!");
         }
+        // Chuan hoa ten tieng Viet cho cac appointment mau trong SQL Server
+        try {
+            List<Appointment> allAppts = appointmentRepository.findAll();
+            for (Appointment a : allAppts) {
+                boolean mod = false;
+                if ("#BK-8821".equalsIgnoreCase(a.getCode())) {
+                    a.setPatientName("Nguy\u1EC5n V\u0103n An");
+                    a.setPatientAddress("124 Nguy\u1EC5n Tri Ph\u01B0\u01A1ng, Thanh Kh\u00EA, \u0110\u00E0 N\u1EB5ng");
+                    a.setServiceName("Ch\u0103m s\u00F3c ph\u1EE5c h\u1ED3i sau ph\u1EABu thu\u1EADt");
+                    mod = true;
+                } else if ("#BK-8819".equalsIgnoreCase(a.getCode())) {
+                    a.setPatientName("B\u00E0 L\u00EA Th\u1ECB H\u00F2a (72 tu\u1ED5i)");
+                    a.setPatientAddress("88 L\u00EA L\u1EE3i, H\u1EA3i Ch\u00E2u, \u0110\u00E0 N\u1EB5ng");
+                    a.setServiceName("R\u1EEDa v\u1EBFt th\u01B0\u01A1ng & Thay b\u0103ng c\u1EAFt ch\u1EC9");
+                    mod = true;
+                } else if ("#BK-8825".equalsIgnoreCase(a.getCode())) {
+                    a.setPatientName("B\u00E9 Tr\u1EA7n Gia Huy (3 tu\u1ED5i)");
+                    a.setPatientAddress("45 \u0110i\u1EC7n Bi\u00EAn Ph\u1EE7, Thanh Kh\u00EA, \u0110\u00E0 N\u1EB5ng");
+                    a.setServiceName("Ti\u00EAm thu\u1ED1c & Theo d\u00F5i s\u1ED1t co gi\u1EADt");
+                    mod = true;
+                } else if (a.getPatientName() != null && (a.getPatientName().contains("NguyA") || a.getPatientName().contains("VA?") || a.getPatientName().contains("Nguy?n") || a.getPatientName().contains("Nguy\u00E1\u00BB"))) {
+                    a.setPatientName("Nguy\u1EC5n V\u0103n An");
+                    mod = true;
+                }
+                if (mod) appointmentRepository.save(a);
+            }
+        } catch(Exception ignored) {}
     }
 }

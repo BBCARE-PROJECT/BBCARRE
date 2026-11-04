@@ -3861,10 +3861,14 @@ function hideErr(){
   }
 }
 function goStep(n){
-  if (typeof checkAuthBeforeAction === 'function') {
-    if (!checkAuthBeforeAction('Vui lòng đăng ký hoặc đăng nhập tài khoản để đặt ca y tá điều dưỡng!')) return;
+  if (n !== 5 && typeof checkAuthBeforeAction === 'function') {
+    if (!checkAuthBeforeAction('Vui lÃ²ng Ä‘Äƒng kÃ½ hoáº·c Ä‘Äƒng nháº­p tÃ i khoáº£n Ä‘á»ƒ Ä‘áº·t ca y tÃ¡ Ä‘iá»u dÆ°á»¡ng!')) return;
   }
-  B.step=n;hideErr();renderStep();$('bookingSection').scrollIntoView({behavior:'smooth',block:'start'});
+  B.step = n;
+  hideErr();
+  renderStep();
+  const sec = $('bookingSection');
+  if (sec) sec.scrollIntoView({behavior:'smooth',block:'start'});
 }
 
 let nurseWaitingTimer = null;

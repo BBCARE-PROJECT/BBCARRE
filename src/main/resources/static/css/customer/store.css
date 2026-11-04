@@ -916,3 +916,254 @@
 .guarantee-item:nth-child(1) i { color: #10b981 !important; }
 .guarantee-item:nth-child(2) i { color: #0284c7 !important; }
 .guarantee-item:nth-child(3) i { color: #f59e0b !important; }
+
+
+/* ==========================================================================
+   LỊCH SỬ ĐÃ MUA & ĐANG THUÊ THIẾT BỊ / SẢN PHẨM (EQUIPMENT ORDERS GRID)
+   ========================================================================== */
+.equip-items-grid {
+  display: grid !important;
+  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr)) !important;
+  gap: 20px !important;
+  margin-top: 16px !important;
+  width: 100% !important;
+}
+
+.equip-card {
+  background: #ffffff !important;
+  border: 1.5px solid #e2e8f0 !important;
+  border-radius: 16px !important;
+  padding: 18px !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04) !important;
+  display: flex !important;
+  flex-direction: column !important;
+  transition: all 0.25s ease !important;
+  position: relative !important;
+}
+
+.equip-card:hover {
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.08) !important;
+  border-color: #cbd5e1 !important;
+}
+
+.equip-card.renting {
+  border-left: 5px solid #0284c7 !important;
+}
+
+.equip-card.returned {
+  border-left: 5px solid #16a34a !important;
+  background: #fafcfb !important;
+}
+
+.equip-card.purchased {
+  border-left: 5px solid #8b5cf6 !important;
+}
+
+.equip-card-top {
+  display: flex !important;
+  gap: 14px !important;
+  align-items: flex-start !important;
+  margin-bottom: 14px !important;
+}
+
+.equip-thumb-img {
+  width: 76px !important;
+  height: 76px !important;
+  min-width: 76px !important;
+  max-width: 76px !important;
+  min-height: 76px !important;
+  max-height: 76px !important;
+  object-fit: contain !important;
+  background: #f8fafc !important;
+  border-radius: 12px !important;
+  border: 1px solid #e2e8f0 !important;
+  padding: 4px !important;
+  flex-shrink: 0 !important;
+  display: block !important;
+}
+
+.equip-info-head {
+  flex: 1 !important;
+  min-width: 0 !important;
+}
+
+.equip-order-code {
+  display: inline-block !important;
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  color: #0284c7 !important;
+  background: #e0f2fe !important;
+  padding: 3px 8px !important;
+  border-radius: 6px !important;
+  margin-bottom: 6px !important;
+  letter-spacing: 0.3px !important;
+}
+
+.equip-card-title {
+  font-size: 14.5px !important;
+  font-weight: 700 !important;
+  color: #1e293b !important;
+  margin: 0 0 6px 0 !important;
+  line-height: 1.35 !important;
+  display: -webkit-box !important;
+  -webkit-line-clamp: 2 !important;
+  -webkit-box-orient: vertical !important;
+  overflow: hidden !important;
+}
+
+.equip-serial-tag {
+  font-size: 11.5px !important;
+  color: #64748b !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+}
+
+.equip-meta-rows {
+  background: #f8fafc !important;
+  border-radius: 10px !important;
+  padding: 10px 12px !important;
+  margin-bottom: 12px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 6px !important;
+}
+
+.equip-meta-row {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  font-size: 12.5px !important;
+  color: #475569 !important;
+}
+
+.equip-meta-row strong {
+  color: #0f172a !important;
+  font-weight: 700 !important;
+}
+
+.equip-status-badge {
+  font-size: 11.5px !important;
+  font-weight: 700 !important;
+  padding: 3px 8px !important;
+  border-radius: 6px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 4px !important;
+}
+
+.equip-status-badge.renting {
+  background: #e0f2fe !important;
+  color: #0369a1 !important;
+}
+
+.equip-status-badge.returned, .equip-status-badge.delivered {
+  background: #dcfce7 !important;
+  color: #15803d !important;
+}
+
+.equip-status-badge.waiting {
+  background: #fef3c7 !important;
+  color: #b45309 !important;
+}
+
+.equip-staff-control-box {
+  background: #f1f5f9 !important;
+  border: 1px dashed #cbd5e1 !important;
+  border-radius: 10px !important;
+  padding: 10px 12px !important;
+  margin-bottom: 12px !important;
+}
+
+.equip-staff-title {
+  font-size: 11px !important;
+  font-weight: 800 !important;
+  color: #475569 !important;
+  margin-bottom: 4px !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+}
+
+.equip-staff-name {
+  font-size: 12px !important;
+  color: #334155 !important;
+  margin-bottom: 6px !important;
+}
+
+.btn-staff-confirm-return {
+  width: 100% !important;
+  padding: 7px 12px !important;
+  background: #0284c7 !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 8px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  transition: background 0.2s !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+}
+
+.btn-staff-confirm-return:hover {
+  background: #0369a1 !important;
+}
+
+.equip-client-actions {
+  display: flex !important;
+  gap: 8px !important;
+  margin-top: auto !important;
+}
+
+.btn-equip-req-return {
+  flex: 1 !important;
+  padding: 8px 10px !important;
+  background: #ffffff !important;
+  border: 1.5px solid #cbd5e1 !important;
+  color: #334155 !important;
+  border-radius: 8px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  transition: all 0.2s !important;
+}
+
+.btn-equip-req-return:hover {
+  background: #f8fafc !important;
+  border-color: #94a3b8 !important;
+}
+
+.btn-equip-extend {
+  flex: 1 !important;
+  padding: 8px 10px !important;
+  background: #0284c7 !important;
+  border: 1.5px solid #0284c7 !important;
+  color: #ffffff !important;
+  border-radius: 8px !important;
+  font-size: 12px !important;
+  font-weight: 700 !important;
+  cursor: pointer !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 5px !important;
+  transition: all 0.2s !important;
+}
+
+.btn-equip-extend:hover {
+  background: #0369a1 !important;
+  border-color: #0369a1 !important;
+}
+
+@media (max-width: 768px) {
+  .equip-items-grid {
+    grid-template-columns: 1fr !important;
+  }
+}

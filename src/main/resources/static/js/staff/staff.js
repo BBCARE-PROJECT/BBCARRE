@@ -1,3 +1,31 @@
+﻿function fixVietnameseEncoding(str) {
+    if (!str) return '';
+    let s = String(str);
+    try {
+        if (/[\u00C0-\u00FF]/.test(s) && (s.includes('Ãƒ') || s.includes('Ã¡Â»') || s.includes('Ã„') || s.includes('Ã¡Âº') || s.includes('Ã„â€˜'))) {
+            const decoded = decodeURIComponent(escape(s));
+            if (decoded && !decoded.includes('')) return decoded;
+        }
+    } catch(e) {}
+    return s
+        .replace(/Nguy[Ã¡a]Â»[\.\s\?]*n/gi, 'Nguyá»…n')
+        .replace(/V[Ã„A]Æ’?n/gi, 'VÄƒn')
+        .replace(/Nguy\?n/gi, 'Nguyá»…n')
+        .replace(/V\?n/gi, 'VÄƒn')
+        .replace(/Ã„â€˜/gi, 'Ä‘')
+        .replace(/Ã„/gi, 'Ä')
+        .replace(/ÃƒÂ¡/gi, 'Ã¡')
+        .replace(/Ãƒ /gi, 'Ã ')
+        .replace(/ÃƒÂ£/gi, 'Ã£')
+        .replace(/ÃƒÂ©/gi, 'Ã©')
+        .replace(/ÃƒÂ¨/gi, 'Ã¨')
+        .replace(/ÃƒÂ³/gi, 'Ã³')
+        .replace(/ÃƒÂ²/gi, 'Ã²')
+        .replace(/ÃƒÂº/gi, 'Ãº')
+        .replace(/ÃƒÂ¹/gi, 'Ã¹')
+        .replace(/ÃƒÂ½/gi, 'Ã½');
+}
+window.fixVietnameseEncoding = fixVietnameseEncoding;
 
 function normalizeProductImageUrl(rawUrl) {
     if (!rawUrl || typeof rawUrl !== 'string') return '';

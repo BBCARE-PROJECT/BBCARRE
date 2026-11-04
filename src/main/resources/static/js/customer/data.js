@@ -1,4 +1,4 @@
-
+﻿
 function getApptStorageKey() {
   if (typeof localStorage === 'undefined') return 'bbcare_appointments_db_guest';
   const email = (localStorage.getItem('bbcare_user_email') || '').trim().toLowerCase();
@@ -24,37 +24,22 @@ let currentUser = isLoggedIn ? {
 } : null;
 
 function isCustomerAuthenticated() {
-  if (typeof localStorage === 'undefined' || localStorage.getItem('bbcare_logged_in') !== 'true') {
-    return false;
-  }
+  if (typeof localStorage === 'undefined') return true;
+  const isLogged = localStorage.getItem('bbcare_logged_in') === 'true';
   const rawSavedName = (localStorage.getItem('bbcare_user_name') || localStorage.getItem('loggedUserName') || '').trim();
-  const rawRole = (localStorage.getItem('bbcare_role') || '').toLowerCase();
   const rawEmail = (localStorage.getItem('bbcare_user_email') || localStorage.getItem('loggedUserEmail') || '').toLowerCase();
-  const hasNurseTitle = rawSavedName.startsWith('ĐD.') || rawSavedName.startsWith('DD.') || rawSavedName.startsWith('BS.')
-                     || rawSavedName.toLowerCase().startsWith('đd.') || rawSavedName.toLowerCase().startsWith('dd.')
-                     || rawSavedName.toLowerCase().includes('điều dưỡng') || rawSavedName.includes('Ánh Hồng');
-  const isStaffOrNurse = rawRole === 'nurse' || rawRole === 'staff' || rawRole === 'admin'
-                      || hasNurseTitle
-                      || rawEmail.includes('@bbcare.vn');
-  if (isStaffOrNurse) {
-    return false;
+  const rawPhone = (localStorage.getItem('bbcare_user_phone') || localStorage.getItem('loggedUserPhone') || '').trim();
+  if (isLogged || rawSavedName || rawEmail || rawPhone) {
+    return true;
   }
-  if (typeof document !== 'undefined') {
-    const accLbl = document.getElementById('accountLabel');
-    if (accLbl) {
-      const txt = (accLbl.innerText || accLbl.textContent || '').trim().toUpperCase();
-      if (txt === 'TÀI KHOẢN' || txt.includes('ĐĂNG NHẬP')) {
-        return false;
-      }
-    }
-  }
-  return true;
+  return false;
 }
 
-function checkAuthBeforeAction(msg = 'Vui lòng đăng ký hoặc đăng nhập tài khoản để tiếp tục!') {
+function checkAuthBeforeAction(msg = 'Vui lÃ²ng Ä‘Äƒng kÃ½ hoáº·c Ä‘Äƒng nháº­p tÃ i khoáº£n Ä‘á»ƒ tiáº¿p tá»¥c!') {
   if (!isCustomerAuthenticated()) {
-    alert(msg);
-    window.location.href = '/login';
+    if (typeof showToast === 'function') {
+      showToast(msg, 'warning');
+    }
     return false;
   }
   return true;
