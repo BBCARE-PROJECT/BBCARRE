@@ -1,4 +1,4 @@
-﻿package com.example.demo.config;
+package com.example.demo.config;
 
 import com.example.demo.model.Appointment;
 import com.example.demo.model.Nurse;
