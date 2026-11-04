@@ -184,9 +184,19 @@ public class DataInitializer implements CommandLineRunner {
         for (Nurse dn : defaultNurses) {
             if (!nurseRepository.existsById(dn.getId())) {
                 nurseRepository.save(dn);
+            } else {
+                nurseRepository.findById(dn.getId()).ifPresent(n -> {
+                    n.setFullName(dn.getFullName());
+                    n.setSpecialty(dn.getSpecialty());
+                    n.setPhone(dn.getPhone());
+                    nurseRepository.save(n);
+                });
             }
         }
-                nurseRepository.findById("hong").ifPresent(n -> {
+        nurseRepository.findById("hong").ifPresent(n -> {
+            n.setFullName("ĐD. Nguyễn Thị Ánh Hồng");
+            n.setSpecialty("Hồi Sức Cấp Cứu & Chăm Sóc Người Cao Tuổi");
+            n.setPhone("0905 678 899");
             n.setAvatar("https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&q=80&w=300");
             nurseRepository.save(n);
         });

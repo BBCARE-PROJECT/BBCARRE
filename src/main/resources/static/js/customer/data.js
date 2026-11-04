@@ -1,3 +1,33 @@
+// Tự động dọn dẹp các cache lịch hẹn và thông tin y tá lỗi thời trong localStorage
+try {
+  if (typeof localStorage !== 'undefined') {
+    const nurseName = localStorage.getItem('bbcare_nurse_name');
+    if (nurseName && (nurseName.includes('?') || nurseName.includes('H?ng') || nurseName.includes('ÐD') || nurseName.includes('Nguy?n'))) {
+      localStorage.setItem('bbcare_nurse_name', 'ĐD. Nguyễn Thị Ánh Hồng');
+    }
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key && (key.startsWith('bbcare_appointments_') || key.startsWith('bbcare_current_days_'))) {
+        const val = localStorage.getItem(key);
+        if (val && (val.includes('ÐD') || val.includes('Nguy?n') || val.includes('H?ng') || val.includes('âš') || val.includes('Chờ điều phối'))) {
+          const cleaned = val
+            .replace(/ÐD\. Nguy\?n Th\? Ánh H\?ng/g, 'ĐD. Nguyễn Thị Ánh Hồng')
+            .replace(/ĐD\. Nguy\?n Th\? Ánh H\?ng/g, 'ĐD. Nguyễn Thị Ánh Hồng')
+            .replace(/Nguy\?n Th\? Ánh H\?ng/g, 'Nguyễn Thị Ánh Hồng')
+            .replace(/ÐD/g, 'ĐD')
+            .replace(/S\?p tr\?c/g, 'Sắp trực')
+            .replace(/⚡ Chờ hệ thống điều phối/g, 'ĐD. Nguyễn Thị Ánh Hồng')
+            .replace(/âš¡ Chá»  há»‡ thá»‘ng Ä‘iá» u phá»‘i/g, 'ĐD. Nguyễn Thị Ánh Hồng');
+          localStorage.setItem(key, cleaned);
+        }
+      }
+      if (key === 'bbcare_inventory_db_v3') {
+        localStorage.removeItem('bbcare_inventory_db_v3');
+      }
+    }
+  }
+} catch(e) {}
+
 
 function getApptStorageKey() {
   if (typeof localStorage === 'undefined') return 'bbcare_appointments_db_guest';
