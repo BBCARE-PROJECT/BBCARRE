@@ -1379,17 +1379,27 @@ async function renderPendingNurseRequestsList(providedList) {
     function parseScheduleDaysForAppt(appt) {
         const origDateRaw = appt.appointmentDate || '2026-10-14';
         const origSlotRaw = fixVietnameseEncoding(appt.timeSlot || 'Ca Sáng · 08:00 – 12:00');
+        const curNId = (typeof getActiveNurseId === 'function') ? getActiveNurseId() : 'hong';
 
         let daysList = [];
         if (appt.scheduleDaysJson) {
             try {
                 const parsed = typeof appt.scheduleDaysJson === 'string' ? JSON.parse(appt.scheduleDaysJson) : appt.scheduleDaysJson;
                 if (Array.isArray(parsed) && parsed.length > 0) {
-                    daysList = parsed.map(item => ({
-                        date: item.date || origDateRaw,
-                        slot: fixVietnameseEncoding(item.slot || origSlotRaw),
-                        selected: true
-                    }));
+                    daysList = parsed.map(item => {
+                        const isClaimedByOther = item.nurseId && item.nurseId !== 'auto' && item.nurseId !== 'none' && item.nurseId !== curNId;
+                        const isClaimedByMe = item.nurseId && item.nurseId === curNId;
+                        return {
+                            date: item.date || origDateRaw,
+                            slot: fixVietnameseEncoding(item.slot || origSlotRaw),
+                            nurseId: item.nurseId || 'auto',
+                            nurseName: item.nurseName || 'Chờ điều phối',
+                            status: item.status || 'pending',
+                            claimedByOther: !!isClaimedByOther,
+                            claimedByMe: !!isClaimedByMe,
+                            selected: isClaimedByMe ? true : (!isClaimedByOther)
+                        };
+                    });
                 }
             } catch(e) {}
         }
@@ -1423,6 +1433,16 @@ async function renderPendingNurseRequestsList(providedList) {
             const isChieu = slotVal.includes('Chiều') || slotVal.includes('Chiu');
             const isToi = slotVal.includes('Tối') || slotVal.includes('Ti');
             const is24 = slotVal.includes('24');
+
+            if (d.claimedByOther) {
+                rowsHtml += 
+                    '<div class="n-day-item" style="background:#f1f5f9;border:1px solid #cbd5e1;opacity:0.9;cursor:not-allowed;padding:8px 12px;border-radius:10px;display:flex;align-items:center;gap:10px;">' +
+                        '<input type="checkbox" disabled checked style="cursor:not-allowed;accent-color:#94a3b8;">' +
+                        '<span class="n-day-name" style="color:#64748b;font-weight:700;">Buổi ' + (idx + 1) + ' (' + weekdayStr + ' ' + (d.date || '') + ')</span>' +
+                        '<span style="font-size:12px;font-weight:750;color:#0369a1;background:#e0f2fe;padding:3px 10px;border-radius:12px;margin-left:auto;"><i class="fa-solid fa-user-check"></i> ' + (d.nurseName || 'Điều dưỡng khác') + ' đã nhận</span>' +
+                    '</div>';
+                return;
+            }
 
             rowsHtml += 
                 '<div class="n-day-item ' + (isChecked ? 'checked' : '') + '">' +
@@ -1675,6 +1695,10 @@ async function confirmAndSendMultiDaySchedule(apptId, customerPhone, customerNam
     const activeNId = getActiveNurseId();
     const activeNName = getActiveNurseName();
     const finalMergedDays = currentDays.map(d => {
+        // NẾU BUỔI NÀY ĐÃ CÓ Y TÁ KHÁC NHẬN TỪ TRƯỚC -> GIỮ NGUYÊN 100%, KHÔNG ĐƯỢC GHI ĐÈ!
+        if (d.nurseId && d.nurseId !== 'auto' && d.nurseId !== 'none' && d.nurseId !== activeNId) {
+            return d;
+        }
         if (d.selected !== false) {
             return {
                 ...d,
@@ -1688,8 +1712,8 @@ async function confirmAndSendMultiDaySchedule(apptId, customerPhone, customerNam
             return {
                 ...d,
                 selected: true,
-                nurseId: (d.nurseId && d.nurseId !== activeNId) ? d.nurseId : 'auto',
-                nurseName: (d.nurseName && d.nurseId && d.nurseId !== activeNId && d.nurseId !== 'auto') ? d.nurseName : 'Chờ điều phối',
+                nurseId: 'auto',
+                nurseName: 'Chờ điều phối',
                 status: 'pending',
                 statusText: 'Chờ điều phối'
             };

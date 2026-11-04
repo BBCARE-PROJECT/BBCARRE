@@ -631,7 +631,20 @@ public class AppointmentService {
             apt.setNurseNotes(nurseNotes);
         }
 
-        apt.setStatus("confirmed");
+        // HỖ TRỢ ĐA ĐIỀU DƯỠNG TRONG 1 GÓI LỊCH HẸN:
+        // Nếu Y tá A chỉ nhận một số buổi (vẫn còn buổi mang nurseId="auto"), giữ status="pending" để Y tá B nhận nốt buổi còn lại!
+        // Chỉ khi TẤT CẢ các buổi đều đã có điều dưỡng nhận thì mới hoàn tất sang "confirmed".
+        boolean stillHasUnassigned = scheduleDaysJson != null && (
+                scheduleDaysJson.contains("\"nurseId\":\"auto\"") || scheduleDaysJson.contains("\"nurseId\": \"auto\"") ||
+                scheduleDaysJson.contains("\"nurseId\":\"none\"") || scheduleDaysJson.contains("\"nurseId\": \"none\"") ||
+                scheduleDaysJson.contains("\"nurseId\":\"\"")     || scheduleDaysJson.contains("\"nurseId\": \"\"") ||
+                scheduleDaysJson.contains("\"nurseId\":null")     || scheduleDaysJson.contains("\"nurseId\": null")
+        );
+        if (stillHasUnassigned) {
+            apt.setStatus("pending");
+        } else {
+            apt.setStatus("confirmed");
+        }
         return appointmentRepository.save(apt);
     }
 
