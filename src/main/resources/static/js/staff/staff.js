@@ -644,7 +644,7 @@ function renderStaffInventoryTable(customList) {
         <tr id="inv-row-${item.id}">
             <td><strong style="color:#0284c7;">${item.code || ('#' + item.id)}</strong></td>
             <td>
-                <img src="${item.img || '/uploads/p_oxy_machine.jpg'}" alt="${item.name}" 
+                <img src="${(typeof normalizeProductImageUrl==='function'?normalizeProductImageUrl(item.img):item.img) || '/uploads/p_oxy_machine.jpg'}" referrerpolicy="no-referrer" alt="${item.name}" 
                      onerror="this.src='https://images.unsplash.com/photo-1584362917165-526a968579e8?auto=format&fit=crop&q=80&w=200'"
                      style="width: 50px; height: 50px; object-fit: cover; border-radius: 8px; border: 1px solid #cbd5e1;">
             </td>
@@ -2080,3 +2080,96 @@ async function confirmSmartDayAssignNurse(apptId, dayIdx, nurseId, nurseName) {
     }
 }
 window.confirmSmartDayAssignNurse = confirmSmartDayAssignNurse;
+
+
+function normalizeProductImageUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return '';
+  let url = rawUrl.trim().replace(/^["']|["']$/g, '');
+  if (!url) return '';
+
+  // 1. Google Drive: /file/d/ID hoặc ?id=ID
+  const driveMatch = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) || url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  if (driveMatch && driveMatch[1]) {
+    return 'https://lh3.googleusercontent.com/d/' + driveMatch[1];
+  }
+
+  // 2. Google Search Images (chứa param imgurl)
+  const imgUrlMatch = url.match(/[?&]imgurl=([^&]+)/);
+  if (imgUrlMatch && imgUrlMatch[1]) {
+    try {
+      return decodeURIComponent(imgUrlMatch[1]);
+    } catch(e) {
+      return imgUrlMatch[1];
+    }
+  }
+
+  // 3. Google URL redirect (chứa param url)
+  const redirectUrlMatch = url.match(/[?&]url=([^&]+)/);
+  if (redirectUrlMatch && redirectUrlMatch[1] && (redirectUrlMatch[1].startsWith('http') || redirectUrlMatch[1].includes('%3A%2F%2F'))) {
+    try {
+      const dec = decodeURIComponent(redirectUrlMatch[1]);
+      if (dec.startsWith('http')) return dec;
+    } catch(e) {}
+  }
+
+  return url;
+}
+if (typeof window !== 'undefined') {
+  window.normalizeProductImageUrl = normalizeProductImageUrl;
+}
+
+
+// ==================== QUẢN LÝ XÓA SẢN PHẨM KHỎI KHO ====================
+async function deleteStaffProduct(id) {
+    if (!id) return;
+    const cleanId = String(id).replace(/^#/, '').trim();
+    const confirmed = confirm('Bạn có chắc chắn muốn XÓA sản phẩm #' + cleanId + ' khỏi kho hàng không?\nThao tác này sẽ đồng bộ xóa sản phẩm khỏi SQL Server và trang Store của Khách Hàng.');
+    if (!confirmed) return;
+
+    try {
+        const res = await fetch('/api/products/' + encodeURIComponent(cleanId), {
+            method: 'DELETE'
+        });
+        if (!res.ok) {
+            const errData = await res.json().catch(() => ({}));
+            throw new Error(errData.message || 'Không thể xóa sản phẩm khỏi hệ thống');
+        }
+
+        // Cập nhật bộ nhớ tạm
+        if (window.staffProductsList && Array.isArray(window.staffProductsList)) {
+            window.staffProductsList = window.staffProductsList.filter(x => String(x.id || '').replace(/^#/, '').trim() !== cleanId);
+        }
+        if (typeof PRODUCTS !== 'undefined' && Array.isArray(PRODUCTS)) {
+            PRODUCTS = PRODUCTS.filter(x => String(x.id || '').replace(/^#/, '').trim() !== cleanId);
+        }
+
+        await syncStaffInventoryFromBackend();
+        closeModal('editProductModal');
+        localStorage.setItem('bbcare_products_updated_event', String(Date.now()));
+        if (typeof showToast === 'function') {
+            showToast('✓ Đã xóa sản phẩm #' + cleanId + ' khỏi kho thành công!', 'success');
+        } else {
+            alert('✓ Đã xóa sản phẩm #' + cleanId + ' khỏi kho thành công!');
+        }
+    } catch(err) {
+        console.error('Lỗi xóa sản phẩm:', err);
+        alert('Lỗi khi xóa sản phẩm: ' + err.message);
+    }
+}
+window.deleteStaffProduct = deleteStaffProduct;
+
+function toggleAddProductPriceInputs(actionType) {
+    const rentBox = document.getElementById('prodRentBox');
+    const buyBox = document.getElementById('prodBuyBox');
+    if (actionType === 'buy') {
+        if (rentBox) rentBox.style.display = 'none';
+        if (buyBox) buyBox.style.display = 'block';
+    } else if (actionType === 'rent') {
+        if (rentBox) rentBox.style.display = 'block';
+        if (buyBox) buyBox.style.display = 'none';
+    } else {
+        if (rentBox) rentBox.style.display = 'block';
+        if (buyBox) buyBox.style.display = 'block';
+    }
+}
+window.toggleAddProductPriceInputs = toggleAddProductPriceInputs;

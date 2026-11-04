@@ -1670,6 +1670,10 @@ function calculateBookingPrice(overrideMode = null, overrideDays = null){
 }
 
 function openBooking(skillKey){
+  if (typeof isCustomerAuthenticated === 'function' && !isCustomerAuthenticated()) {
+    checkAuthBeforeAction('Vui lòng đăng nhập tài khoản khách hàng để đặt ca y tá điều dưỡng!');
+    return;
+  }
   if (typeof checkAuthBeforeAction === 'function') {
     if (!checkAuthBeforeAction('Vui lòng đăng ký hoặc đăng nhập tài khoản để đặt ca y tá điều dưỡng!')) return;
   }
@@ -2489,6 +2493,30 @@ window.cancelAutoDispatchAndBackToStep3 = cancelAutoDispatchAndBackToStep3;
 
 function renderStep(){
   const p = $('wzPanel'); let h = '';
+  if (typeof isCustomerAuthenticated === 'function' && !isCustomerAuthenticated() && (!B || B.step < 5)) {
+    if (p) {
+      p.innerHTML = `
+        <div style="text-align:center;padding:48px 24px;background:#ffffff;border-radius:18px;border:1.5px solid #e2e8f0;box-shadow:0 10px 25px -5px rgba(0,0,0,0.06);margin:20px auto;max-width:560px;">
+          <div style="width:76px;height:76px;border-radius:50%;background:#e0f2fe;color:#0284c7;display:inline-flex;align-items:center;justify-content:center;font-size:32px;margin-bottom:18px;">
+            <i class="fa-solid fa-user-lock"></i>
+          </div>
+          <h3 style="font-size:20px;font-weight:800;color:#0f172a;margin-bottom:10px;">Yêu Cầu Đăng Nhập Tài Khoản</h3>
+          <p style="font-size:14px;color:#64748b;line-height:1.6;margin-bottom:24px;">Để đảm bảo quyền lợi và theo dõi hồ sơ ca trực của người bệnh, bạn vui lòng đăng nhập tài khoản khách hàng trước khi đặt ca y tá điều dưỡng.</p>
+          <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">
+            <a href="/login" style="background:linear-gradient(135deg,#0284c7 0%,#0369a1 100%);color:#fff;padding:12px 28px;border-radius:12px;font-weight:800;text-decoration:none;display:inline-flex;align-items:center;gap:8px;box-shadow:0 4px 14px rgba(2,132,199,0.35);">
+              <i class="fa-solid fa-right-to-bracket"></i> ĐĂNG NHẬP NGAY
+            </a>
+            <a href="/login?tab=register" style="background:#f1f5f9;color:#334155;padding:12px 24px;border-radius:12px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:8px;">
+              <i class="fa-solid fa-user-plus"></i> Đăng ký tài khoản
+            </a>
+          </div>
+        </div>
+      `;
+    }
+    const nav = $('wzNav');
+    if (nav) nav.style.setProperty('display', 'none', 'important');
+    return;
+  }
 
   let step1BadgeHtml = '';
   if (B.step > 1) {

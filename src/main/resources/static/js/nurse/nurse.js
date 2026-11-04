@@ -941,7 +941,7 @@ async function checkIncomingLiveNurseRequest() {
                                 localStorage.getItem('bbcare_popup_dismissed_' + targetAppt.id);
             if (!isConfirmed && !isDismissed && nurseLastAlertedApptId !== targetAppt.id) {
                 nurseLastAlertedApptId = targetAppt.id;
-                showOldestPendingNurseModal(targetAppt);
+                playNurseNotificationChime(); showNurseNewShiftToast(targetAppt); showOldestPendingNurseModal(targetAppt);
             }
         } else {
             // Đã hết ca chờ xác nhận -> Tự động đóng popup
@@ -2594,3 +2594,69 @@ async function quickToggleNurseBusySlot(dow, shiftCode) {
     }
 }
 window.quickToggleNurseBusySlot = quickToggleNurseBusySlot;
+
+
+// ==================== HỆ THỐNG ÂM THANH CHUÔNG BÁO & THÔNG BÁO CA MỚI ====================
+function playNurseNotificationChime() {
+    try {
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        if (!AudioContext) return;
+        const ctx = new AudioContext();
+        if (ctx.state === 'suspended') {
+            ctx.resume();
+        }
+        const now = ctx.currentTime;
+        // Nốt 1: E5 (659.25 Hz)
+        const osc1 = ctx.createOscillator();
+        const gain1 = ctx.createGain();
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(659.25, now);
+        gain1.gain.setValueAtTime(0.35, now);
+        gain1.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+        osc1.connect(gain1);
+        gain1.connect(ctx.destination);
+        osc1.start(now);
+        osc1.stop(now + 0.5);
+
+        // Nốt 2: G#5 (830.61 Hz)
+        const osc2 = ctx.createOscillator();
+        const gain2 = ctx.createGain();
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(830.61, now + 0.18);
+        gain2.gain.setValueAtTime(0.4, now + 0.18);
+        gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+        osc2.connect(gain2);
+        gain2.connect(ctx.destination);
+        osc2.start(now + 0.18);
+        osc2.stop(now + 0.85);
+    } catch(e) {
+        console.warn('Audio notification chime not supported or muted by browser policy:', e);
+    }
+}
+window.playNurseNotificationChime = playNurseNotificationChime;
+
+function showNurseNewShiftToast(appt) {
+    playNurseNotificationChime();
+    const code = appt.code || ('#BK-' + appt.id);
+    const pName = appt.patientName || 'Bệnh nhân mới';
+    const sName = appt.serviceName || 'Dịch vụ y tế tại nhà';
+    const msg = '🔔 CÓ CA TRỰC MỚI CẦN DUYỆT: ' + code + ' - ' + pName;
+    if (typeof showToast === 'function') {
+        showToast(msg, 'warning');
+    }
+}
+window.showNurseNewShiftToast = showNurseNewShiftToast;
+
+// Lắng nghe tín hiệu thời gian thực từ tab Khách Hàng đặt ca (0ms delay)
+window.addEventListener('storage', function(e) {
+    if (e.key === 'bbcare_live_nurse_request' || e.key === 'bbcare_new_booking_timestamp' || e.key === 'bbcare_live_nurse_request_event') {
+        console.log('>> [NURSE EVENT] Nhận tín hiệu ca trực mới thời gian thực từ Khách hàng!');
+        playNurseNotificationChime();
+        if (typeof checkNewNurseRequests === 'function') {
+            checkNewNurseRequests();
+        }
+        if (typeof renderPendingNurseRequestsList === 'function') {
+            renderPendingNurseRequestsList();
+        }
+    }
+});

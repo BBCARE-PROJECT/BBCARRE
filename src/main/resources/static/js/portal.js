@@ -3648,3 +3648,40 @@ window.addEventListener('storage', (e) => {
         }
     }
 });
+
+
+function normalizeProductImageUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return '';
+  let url = rawUrl.trim().replace(/^["']|["']$/g, '');
+  if (!url) return '';
+
+  // 1. Google Drive: /file/d/ID hoặc ?id=ID
+  const driveMatch = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) || url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  if (driveMatch && driveMatch[1]) {
+    return 'https://lh3.googleusercontent.com/d/' + driveMatch[1];
+  }
+
+  // 2. Google Search Images (chứa param imgurl)
+  const imgUrlMatch = url.match(/[?&]imgurl=([^&]+)/);
+  if (imgUrlMatch && imgUrlMatch[1]) {
+    try {
+      return decodeURIComponent(imgUrlMatch[1]);
+    } catch(e) {
+      return imgUrlMatch[1];
+    }
+  }
+
+  // 3. Google URL redirect (chứa param url)
+  const redirectUrlMatch = url.match(/[?&]url=([^&]+)/);
+  if (redirectUrlMatch && redirectUrlMatch[1] && (redirectUrlMatch[1].startsWith('http') || redirectUrlMatch[1].includes('%3A%2F%2F'))) {
+    try {
+      const dec = decodeURIComponent(redirectUrlMatch[1]);
+      if (dec.startsWith('http')) return dec;
+    } catch(e) {}
+  }
+
+  return url;
+}
+if (typeof window !== 'undefined') {
+  window.normalizeProductImageUrl = normalizeProductImageUrl;
+}

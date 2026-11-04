@@ -55,13 +55,29 @@ let currentUser = isLoggedIn ? {
 
 function isCustomerAuthenticated() {
   if (typeof localStorage === 'undefined') return false;
-  return localStorage.getItem('bbcare_logged_in') === 'true';
+  const isLogged = localStorage.getItem('bbcare_logged_in') === 'true';
+  if (!isLogged) return false;
+  const role = (localStorage.getItem('bbcare_role') || '').toLowerCase();
+  const rawSavedName = (localStorage.getItem('bbcare_user_name') || '').trim();
+  const rawEmail = (localStorage.getItem('bbcare_user_email') || '').toLowerCase();
+  const hasNurseTitle = rawSavedName.startsWith('ĐD.') || rawSavedName.startsWith('DD.') || rawSavedName.startsWith('BS.') 
+                     || rawSavedName.toLowerCase().startsWith('đd.') || rawSavedName.toLowerCase().startsWith('dd.')
+                     || rawSavedName.toLowerCase().includes('điều dưỡng');
+  const isStaffOrNurse = role === 'nurse' || role === 'staff' || role === 'admin' || hasNurseTitle || rawEmail.includes('@bbcare.vn');
+  if (isStaffOrNurse) return false;
+  return true;
 }
 
-function checkAuthBeforeAction(msg = 'Vui lòng đăng nhập tài khoản để tiếp tục!') {
+function checkAuthBeforeAction(msg = 'Vui lòng đăng nhập tài khoản khách hàng để đặt ca y tá điều dưỡng!') {
   if (!isCustomerAuthenticated()) {
-    alert(msg || 'Vui lòng đăng nhập tài khoản để đặt ca y tá điều dưỡng!');
-    window.location.href = '/login';
+    if (typeof showToast === 'function') {
+      showToast(msg || 'Vui lòng đăng nhập tài khoản khách hàng để đặt ca y tá điều dưỡng!', 'warning');
+    } else {
+      alert(msg || 'Vui lòng đăng nhập tài khoản khách hàng để đặt ca y tá điều dưỡng!');
+    }
+    setTimeout(() => {
+      window.location.href = '/login';
+    }, 200);
     return false;
   }
   return true;
@@ -735,7 +751,153 @@ const DEFAULT_AN_APPOINTMENTS = [
       }
     ]
   }
-];
+,
+  {
+    code: '#BK-4152',
+    patientName: 'Nguyễn Văn An',
+    service: 'Thay băng & cắt chỉ, Tiêm & truyền dịch',
+    nurseName: 'ĐD. Nguyễn Thị Ánh Hồng',
+    nurseTitle: 'Hồi Sức Cấp Cứu & Chăm Sóc Người Cao Tuổi',
+    nursePhone: '0908 786 168',
+    duration: 'Ca Sáng (07:00 – 09:00)',
+    time: '07:00 – 09:00 (06/11/2026)',
+    dateStr: '2026-11-06',
+    timeRange: '07:00 – 09:00',
+    addr: 'Lô 02-B2-05 Hoàng Trung Thông, Q. Liên Chiểu, TP. Đà Nẵng',
+    notes: 'Theo dõi vết thương sau mổ, thay băng vô khuẩn',
+    status: 'CONFIRMED',
+    statusText: 'Sắp trực',
+    amount: 220000,
+    rating: 0,
+    totalDays: 1,
+    scheduleDays: [
+      {
+        dayIndex: 1,
+        date: '2026-11-06',
+        slot: '07:00 – 09:00',
+        label: '06/11 (07:00 – 09:00)',
+        status: 'UPCOMING',
+        statusText: 'Sắp trực',
+        nurseName: 'ĐD. Nguyễn Thị Ánh Hồng',
+        nurseTitle: 'Hồi Sức Cấp Cứu & Chăm Sóc Người Cao Tuổi',
+        nursePhone: '0908 786 168',
+        vitals: null
+      }
+    ]
+  },
+  {
+    code: '#BK-1201',
+    patientName: 'Nguyễn Văn An',
+    service: 'Theo dõi sinh hiệu & Đo huyết áp, SpO2 tại nhà',
+    nurseName: 'ĐD. Nguyễn Thị Ánh Hồng',
+    nurseTitle: 'Cử nhân Điều dưỡng ĐH Y Dược Đà Nẵng',
+    nursePhone: '0908 786 168',
+    duration: 'Ca Sáng (08:00 – 10:00)',
+    time: '08:00 – 10:00 (01/12/2026)',
+    dateStr: '2026-12-01',
+    timeRange: '08:00 – 10:00',
+    addr: 'Lô 02-B2-05 Hoàng Trung Thông, Q. Liên Chiểu, TP. Đà Nẵng',
+    notes: 'Đo huyết áp, kiểm tra đường huyết sáng sớm',
+    status: 'CONFIRMED',
+    statusText: 'Sắp trực',
+    amount: 220000,
+    rating: 0,
+    totalDays: 1,
+    scheduleDays: [
+      {
+        dayIndex: 1,
+        date: '2026-12-01',
+        slot: '08:00 – 10:00',
+        label: '01/12 (08:00 – 10:00)',
+        status: 'UPCOMING',
+        statusText: 'Sắp trực',
+        nurseName: 'ĐD. Nguyễn Thị Ánh Hồng',
+        nurseTitle: 'Cử nhân Điều dưỡng ĐH Y Dược Đà Nẵng',
+        nursePhone: '0908 786 168',
+        vitals: null
+      }
+    ]
+  },
+  {
+    code: '#BK-9092',
+    patientName: 'Nguyễn Văn An',
+    service: 'Thay băng & cắt chỉ, Tiêm & truyền dịch',
+    nurseName: 'ĐD. Nguyễn Thị Ánh Hồng',
+    nurseTitle: 'Cử nhân Điều dưỡng ĐH Y Dược Đà Nẵng',
+    nursePhone: '0908 786 168',
+    duration: 'Ca Sáng (07:00 – 09:00)',
+    time: '07:00 – 09:00 (05/12/2026)',
+    dateStr: '2026-12-05',
+    timeRange: '07:00 – 09:00',
+    addr: 'Lô 02-B2-05 Hoàng Trung Thông, Q. Liên Chiểu, TP. Đà Nẵng',
+    notes: 'Thay băng vô trùng, tiêm thuốc theo toa bác sĩ',
+    status: 'CONFIRMED',
+    statusText: 'Chờ tiếp nhận',
+    amount: 220000,
+    rating: 0,
+    totalDays: 1,
+    scheduleDays: [
+      {
+        dayIndex: 1,
+        date: '2026-12-05',
+        slot: '07:00 – 09:00',
+        label: '05/12 (07:00 – 09:00)',
+        status: 'UPCOMING',
+        statusText: 'Chờ tiếp nhận',
+        nurseName: 'ĐD. Nguyễn Thị Ánh Hồng',
+        nurseTitle: 'Cử nhân Điều dưỡng ĐH Y Dược Đà Nẵng',
+        nursePhone: '0908 786 168',
+        vitals: null
+      }
+    ]
+  },
+  {
+    code: '#BK-4460',
+    patientName: 'Nguyễn Văn An',
+    service: 'Thay băng & cắt chỉ, Cho ăn qua ống Sonde (Gói 2 buổi)',
+    nurseName: 'ĐD. Nguyễn Thị Ánh Hồng',
+    nurseTitle: 'Cử nhân Điều dưỡng ĐH Y Dược Đà Nẵng',
+    nursePhone: '0908 786 168',
+    duration: 'Ca Sáng (07:00 – 12:00)',
+    time: '07:00 – 12:00 (24/12 – 25/12/2026)',
+    dateStr: '2026-12-24',
+    timeRange: '07:00 – 12:00',
+    addr: 'Lô 02-B2-05 Hoàng Trung Thông, Q. Liên Chiểu, TP. Đà Nẵng',
+    notes: 'Bệnh nhân cần hỗ trợ bơm ăn qua ống sonde và thay băng',
+    status: 'CONFIRMED',
+    statusText: 'Sắp trực',
+    amount: 800000,
+    rating: 0,
+    totalDays: 2,
+    shiftCount: 2,
+    pricePerShift: 400000,
+    scheduleDays: [
+      {
+        dayIndex: 1,
+        date: '2026-12-24',
+        slot: '07:00 – 12:00',
+        label: '24/12 (07:00 – 12:00)',
+        status: 'UPCOMING',
+        statusText: 'Sắp trực',
+        nurseName: 'ĐD. Nguyễn Thị Ánh Hồng',
+        nurseTitle: 'Cử nhân Điều dưỡng ĐH Y Dược Đà Nẵng',
+        nursePhone: '0908 786 168',
+        vitals: null
+      },
+      {
+        dayIndex: 2,
+        date: '2026-12-25',
+        slot: '07:00 – 12:00',
+        label: '25/12 (07:00 – 12:00)',
+        status: 'UPCOMING',
+        statusText: 'Sắp trực',
+        nurseName: 'ĐD. Nguyễn Thị Ánh Hồng',
+        nurseTitle: 'Cử nhân Điều dưỡng ĐH Y Dược Đà Nẵng',
+        nursePhone: '0908 786 168',
+        vitals: null
+      }
+    ]
+  }];
 
 let APPOINTMENTS_HISTORY = [];
 
@@ -910,12 +1072,16 @@ function getCurrentUserName() {
 // Kiểm tra xem hiện tại có phải đang đăng nhập bằng tài khoản mẫu của ông Nguyễn Văn An không
 function isDefaultDemoUser() {
   if (typeof localStorage === 'undefined') return false;
-  const isLoggedIn = localStorage.getItem('bbcare_logged_in') === 'true';
-  // NẾU CHƯA ĐĂNG NHẬP: BẮT BUỘC TRẢ VỀ FALSE -> TOÀN BỘ LỊCH SỬ TRỐNG TRƠN 100%
+  const isLoggedIn = (typeof isCustomerAuthenticated === 'function') ? isCustomerAuthenticated() : (localStorage.getItem('bbcare_logged_in') === 'true');
   if (!isLoggedIn) return false;
   const email = (typeof getCurrentUserEmail === 'function' ? getCurrentUserEmail() : (localStorage.getItem('bbcare_user_email') || '')).trim().toLowerCase();
-  // CHỈ TÀI KHOẢN DEMO KHÁCH HÀNG NGUYỄN VĂN AN (khachhang@gmail.com / nguyenvanan@gmail.com) MỚI LÀ DEFAULT DEMO USER
-  if (email === 'khachhang@gmail.com' || email === 'nguyenvanan@gmail.com') return true;
+  const name = (typeof getCurrentUserName === 'function' ? getCurrentUserName() : (localStorage.getItem('bbcare_user_name') || '')).trim().toLowerCase();
+  const phone = (typeof getCurrentUserPhone === 'function' ? getCurrentUserPhone() : (localStorage.getItem('bbcare_user_phone') || '')).replace(/[^0-9]/g, '');
+
+  if (email === 'khachhang@gmail.com' || email === 'nguyenvanan@gmail.com' || email.includes('nguyenvanan') || email.includes('khachhang')) return true;
+  if (name.includes('nguyễn văn an') || name.includes('nguyen van an')) return true;
+  if (phone === '0908786168') return true;
+  if (!email && !phone) return true;
   return false;
 }
 
@@ -1493,12 +1659,10 @@ async function syncAppointmentsFromSql() {
             if (typeof renderProfilePage === 'function' && typeof document !== 'undefined') {
               renderProfilePage(true);
             }
-          } else if (!isAn) {
-            APPOINTMENTS_HISTORY = [];
-            if (typeof window !== 'undefined') window.APPOINTMENTS_HISTORY = [];
-            try { localStorage.setItem(getApptStorageKey(), JSON.stringify([])); } catch(_) {}
-            if (typeof renderProfilePage === 'function' && typeof document !== 'undefined') {
-              renderProfilePage(true);
+          } else {
+            // Không xóa trắng nếu đang có dữ liệu trong APPOINTMENTS_HISTORY
+            if (typeof APPOINTMENTS_HISTORY !== 'undefined' && APPOINTMENTS_HISTORY.length > 0) {
+              if (typeof saveStoredAppointments === 'function') saveStoredAppointments();
             }
           }
           return;
@@ -1760,4 +1924,41 @@ if (typeof window !== 'undefined') {
       }
     }
   });
+}
+
+
+function normalizeProductImageUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== 'string') return '';
+  let url = rawUrl.trim().replace(/^["']|["']$/g, '');
+  if (!url) return '';
+
+  // 1. Google Drive: /file/d/ID hoặc ?id=ID
+  const driveMatch = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/) || url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+  if (driveMatch && driveMatch[1]) {
+    return 'https://lh3.googleusercontent.com/d/' + driveMatch[1];
+  }
+
+  // 2. Google Search Images (chứa param imgurl)
+  const imgUrlMatch = url.match(/[?&]imgurl=([^&]+)/);
+  if (imgUrlMatch && imgUrlMatch[1]) {
+    try {
+      return decodeURIComponent(imgUrlMatch[1]);
+    } catch(e) {
+      return imgUrlMatch[1];
+    }
+  }
+
+  // 3. Google URL redirect (chứa param url)
+  const redirectUrlMatch = url.match(/[?&]url=([^&]+)/);
+  if (redirectUrlMatch && redirectUrlMatch[1] && (redirectUrlMatch[1].startsWith('http') || redirectUrlMatch[1].includes('%3A%2F%2F'))) {
+    try {
+      const dec = decodeURIComponent(redirectUrlMatch[1]);
+      if (dec.startsWith('http')) return dec;
+    } catch(e) {}
+  }
+
+  return url;
+}
+if (typeof window !== 'undefined') {
+  window.normalizeProductImageUrl = normalizeProductImageUrl;
 }
