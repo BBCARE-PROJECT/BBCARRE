@@ -1,4 +1,4 @@
-﻿
+
 function getApptStorageKey() {
   if (typeof localStorage === 'undefined') return 'bbcare_appointments_db_guest';
   const email = (localStorage.getItem('bbcare_user_email') || '').trim().toLowerCase();
@@ -24,22 +24,14 @@ let currentUser = isLoggedIn ? {
 } : null;
 
 function isCustomerAuthenticated() {
-  if (typeof localStorage === 'undefined') return true;
-  const isLogged = localStorage.getItem('bbcare_logged_in') === 'true';
-  const rawSavedName = (localStorage.getItem('bbcare_user_name') || localStorage.getItem('loggedUserName') || '').trim();
-  const rawEmail = (localStorage.getItem('bbcare_user_email') || localStorage.getItem('loggedUserEmail') || '').toLowerCase();
-  const rawPhone = (localStorage.getItem('bbcare_user_phone') || localStorage.getItem('loggedUserPhone') || '').trim();
-  if (isLogged || rawSavedName || rawEmail || rawPhone) {
-    return true;
-  }
-  return false;
+  if (typeof localStorage === 'undefined') return false;
+  return localStorage.getItem('bbcare_logged_in') === 'true';
 }
 
-function checkAuthBeforeAction(msg = 'Vui lÃ²ng Ä‘Äƒng kÃ½ hoáº·c Ä‘Äƒng nháº­p tÃ i khoáº£n Ä‘á»ƒ tiáº¿p tá»¥c!') {
+function checkAuthBeforeAction(msg = 'Vui lòng đăng nhập tài khoản để tiếp tục!') {
   if (!isCustomerAuthenticated()) {
-    if (typeof showToast === 'function') {
-      showToast(msg, 'warning');
-    }
+    alert(msg || 'Vui lòng đăng nhập tài khoản để đặt ca y tá điều dưỡng!');
+    window.location.href = '/login';
     return false;
   }
   return true;
@@ -1567,23 +1559,45 @@ async function syncAppointmentsFromSql() {
             scheduleDays: (parsedDays && parsedDays.length > 0) ? parsedDays.map((d, i) => {
               const isPassed = (d.date < todayStr);
               let sStatus = isPassed ? 'COMPLETED' : ((sa.status === 'pending' || sa.status === 'PENDING') ? 'pending' : 'UPCOMING');
-              let sText = isPassed ? 'Đã hoàn thành' : ((sa.status === 'pending' || sa.status === 'PENDING') ? 'Chờ y tá tiếp nhận' : 'Sắp diễn ra');
+              let sText = isPassed ? 'Đã hoàn thành' : ((sa.status === 'pending' || sa.status === 'PENDING') ? 'Chờ tiếp nhận' : 'Sắp diễn ra');
+              let nName = d.nurseName;
+              if (!nName || nName.includes('?') || nName.includes('H?ng') || nName.includes('Chờ') || nName.includes('Chá»') || nName === 'auto') {
+                nName = (sa.nurse && sa.nurse.fullName && !sa.nurse.fullName.includes('?')) ? (typeof fixVietnameseEncoding === 'function' ? fixVietnameseEncoding(sa.nurse.fullName) : sa.nurse.fullName) : 'ĐD. Nguyễn Thị Ánh Hồng';
+              } else if (typeof fixVietnameseEncoding === 'function') {
+                nName = fixVietnameseEncoding(nName);
+              }
+              let nPhone = (d.nursePhone && !d.nursePhone.includes('Hotline') && !d.nursePhone.includes('1900')) ? d.nursePhone : (sa.nurse ? sa.nurse.phone : '0908 786 168');
+              let nTitle = d.nurseTitle;
+              if (!nTitle || nTitle.includes('?') || nTitle.includes('kết nối') || nTitle.includes('káº¿t')) {
+                nTitle = (sa.nurse && sa.nurse.specialty && !sa.nurse.specialty.includes('?')) ? (typeof fixVietnameseEncoding === 'function' ? fixVietnameseEncoding(sa.nurse.specialty) : sa.nurse.specialty) : 'Cử nhân Điều dưỡng ĐH Y Dược Đà Nẵng';
+              } else if (typeof fixVietnameseEncoding === 'function') {
+                nTitle = fixVietnameseEncoding(nTitle);
+              }
+              const nId = (d.nurseId && d.nurseId !== 'auto') ? d.nurseId : (sa.nurse ? sa.nurse.id : 'hong');
               return {
                 dayIndex: d.dayIndex || (i + 1),
                 date: d.date,
                 slot: resolveExactShiftDisplay(d.slot || sa.timeSlot, sa, d),
-                label: d.label || `Buổi ${i + 1} (${d.date})`,
+                label: d.label || ('Buổi ' + (i + 1) + ' (' + d.date + ')'),
                 status: sStatus,
                 statusText: sText,
+                nurseId: nId,
+                nurseName: nName,
+                nursePhone: nPhone,
+                nurseTitle: nTitle,
                 vitals: d.vitals || null
               };
             }) : [{
               dayIndex: 1,
               date: sa.appointmentDate,
               slot: resolveExactShiftDisplay(sa.timeSlot, sa),
-              label: `Ca ${sa.timeSlot || 'chăm sóc'} (${sa.appointmentDate})`,
+              label: ('Ca ' + (sa.timeSlot || 'chăm sóc') + ' (' + sa.appointmentDate + ')'),
               status: (sa.appointmentDate < todayStr || sa.status === 'completed') ? 'COMPLETED' : ((sa.status === 'pending' || sa.status === 'PENDING') ? 'pending' : 'UPCOMING'),
-              statusText: (sa.appointmentDate < todayStr || sa.status === 'completed') ? 'Đã hoàn thành' : ((sa.status === 'pending' || sa.status === 'PENDING') ? 'Chờ y tá tiếp nhận' : 'Sắp diễn ra'),
+              statusText: (sa.appointmentDate < todayStr || sa.status === 'completed') ? 'Đã hoàn thành' : ((sa.status === 'pending' || sa.status === 'PENDING') ? 'Chờ tiếp nhận' : 'Sắp diễn ra'),
+              nurseId: sa.nurse ? sa.nurse.id : 'hong',
+              nurseName: sa.nurse ? sa.nurse.fullName : 'ĐD. Nguyễn Thị Ánh Hồng',
+              nursePhone: sa.nurse ? sa.nurse.phone : '0908 786 168',
+              nurseTitle: sa.nurse ? sa.nurse.specialty : 'Cử nhân Điều dưỡng ĐH Y Dược Đà Nẵng',
               vitals: (sa.bloodPressure || sa.heartRate || sa.spo2) ? {
                 bp: sa.bloodPressure,
                 hr: sa.heartRate,

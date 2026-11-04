@@ -1,29 +1,43 @@
-﻿function fixVietnameseEncoding(str) {
+function fixVietnameseEncoding(str) {
     if (!str) return '';
     let s = String(str);
     try {
-        if (/[\u00C0-\u00FF]/.test(s) && (s.includes('Ãƒ') || s.includes('Ã¡Â»') || s.includes('Ã„') || s.includes('Ã¡Âº') || s.includes('Ã„â€˜'))) {
+        if (/[\u00C0-\u00FF]/.test(s) && (s.includes('Ãƒ') || s.includes('Ã¡Â»') || s.includes('Ã„') || s.includes('Ã¡Âº') || s.includes('Ã„â€˜') || s.includes('Nguyá»…n') || s.includes('NguyÃ¡Â»'))) {
             const decoded = decodeURIComponent(escape(s));
-            if (decoded && !decoded.includes('')) return decoded;
+            if (decoded && !decoded.includes('')) s = decoded;
         }
     } catch(e) {}
     return s
-        .replace(/Nguy[Ã¡a]Â»[\.\s\?]*n/gi, 'Nguyá»…n')
-        .replace(/V[Ã„A]Æ’?n/gi, 'VÄƒn')
-        .replace(/Nguy\?n/gi, 'Nguyá»…n')
-        .replace(/V\?n/gi, 'VÄƒn')
-        .replace(/Ã„â€˜/gi, 'Ä‘')
-        .replace(/Ã„/gi, 'Ä')
-        .replace(/ÃƒÂ¡/gi, 'Ã¡')
-        .replace(/Ãƒ /gi, 'Ã ')
-        .replace(/ÃƒÂ£/gi, 'Ã£')
-        .replace(/ÃƒÂ©/gi, 'Ã©')
-        .replace(/ÃƒÂ¨/gi, 'Ã¨')
-        .replace(/ÃƒÂ³/gi, 'Ã³')
-        .replace(/ÃƒÂ²/gi, 'Ã²')
-        .replace(/ÃƒÂº/gi, 'Ãº')
-        .replace(/ÃƒÂ¹/gi, 'Ã¹')
-        .replace(/ÃƒÂ½/gi, 'Ã½');
+        .replace(/Nguy[Ã¡a]Â»[\.\s\?]*n/gi, 'Nguyễn')
+        .replace(/Nguyá»n/gi, 'Nguyễn')
+        .replace(/Nguyá»…n/gi, 'Nguyễn')
+        .replace(/Nguy\?n/gi, 'Nguyễn')
+        .replace(/V[Ã„A]Æ’?n/gi, 'Văn')
+        .replace(/VÄƒn/gi, 'Văn')
+        .replace(/V\?n/gi, 'Văn')
+        .replace(/Ã„â€˜/gi, 'đ')
+        .replace(/Ä‘/gi, 'đ')
+        .replace(/Ä/gi, 'Đ')
+        .replace(/ÃƒÂ¡/gi, 'á')
+        .replace(/Ã¡/gi, 'á')
+        .replace(/Ãƒ /gi, 'à')
+        .replace(/Ã /gi, 'à')
+        .replace(/ÃƒÂ£/gi, 'ã')
+        .replace(/Ã£/gi, 'ã')
+        .replace(/ÃƒÂ©/gi, 'é')
+        .replace(/Ã©/gi, 'é')
+        .replace(/ÃƒÂ¨/gi, 'è')
+        .replace(/Ã¨/gi, 'è')
+        .replace(/ÃƒÂ³/gi, 'ó')
+        .replace(/Ã³/gi, 'ó')
+        .replace(/ÃƒÂ²/gi, 'ò')
+        .replace(/Ã²/gi, 'ò')
+        .replace(/ÃƒÂº/gi, 'ú')
+        .replace(/Ãº/gi, 'ú')
+        .replace(/ÃƒÂ¹/gi, 'ù')
+        .replace(/Ã¹/gi, 'ù')
+        .replace(/ÃƒÂ½/gi, 'ý')
+        .replace(/Ã½/gi, 'ý');
 }
 window.fixVietnameseEncoding = fixVietnameseEncoding;
 
@@ -733,10 +747,24 @@ function openEditProductModal(id, fallbackName, fallbackType, fallbackPrice, fal
     const cat = p ? (p.category || 'hohap') : 'hohap';
     if (catEl) catEl.value = cat;
 
-    // Xác định hình thức: dual / rent / buy
-    const rPrice = p ? (p.rentPrice || 0) : 0;
-    const bPrice = p ? (p.buyPrice || 0) : 0;
-    const dPrice = p ? (p.depositPrice || 0) : 0;
+    // Xác định chính xác hình thức và đơn giá từ sản phẩm (KHÔNG gán giá mặc định 200.000đ bậy bạ)
+    let rPrice = (p && p.rentPrice != null) ? Number(p.rentPrice) : 0;
+    let bPrice = (p && p.buyPrice != null) ? Number(p.buyPrice) : 0;
+    let dPrice = (p && p.depositPrice != null) ? Number(p.depositPrice) : 0;
+
+    if (rPrice === 0 && bPrice === 0 && fallbackPrice) {
+        const rentMatch = String(fallbackPrice).match(/([\d\.]+)\s*(?:đ|VND|đ\/ngày|\/ ngày)/i);
+        const buyMatch = String(fallbackPrice).match(/Mua:\s*([\d\.]+)/i);
+        if (buyMatch) {
+            bPrice = Number(buyMatch[1].replace(/\./g, '')) || 0;
+            if (rentMatch) rPrice = Number(rentMatch[1].replace(/\./g, '')) || 0;
+        } else if (String(fallbackPrice).includes('/ ngày') || String(fallbackPrice).includes('/ngày')) {
+            if (rentMatch) rPrice = Number(rentMatch[1].replace(/\./g, '')) || 0;
+        } else {
+            const singleMatch = String(fallbackPrice).match(/([\d\.]+)/);
+            if (singleMatch) bPrice = Number(singleMatch[1].replace(/\./g, '')) || 0;
+        }
+    }
 
     let actionType = 'dual';
     if (rPrice > 0 && bPrice > 0) {
@@ -745,13 +773,15 @@ function openEditProductModal(id, fallbackName, fallbackType, fallbackPrice, fal
         actionType = 'rent';
     } else if (bPrice > 0) {
         actionType = 'buy';
-    } else if (cat === 'vattu' || cat === 'tpcn') {
+    } else if (fallbackType === 'Bán đứt' || cat === 'vattu' || cat === 'tpcn') {
         actionType = 'buy';
+    } else if (fallbackType === 'Cho thuê') {
+        actionType = 'rent';
     }
     if (actionEl) actionEl.value = actionType;
 
-    if (rentEl) rentEl.value = rPrice > 0 ? rPrice : (actionType === 'buy' ? 0 : 200000);
-    if (buyEl) buyEl.value = bPrice > 0 ? bPrice : (actionType === 'rent' ? 0 : (rPrice > 0 ? rPrice * 10 : 150000));
+    if (rentEl) rentEl.value = rPrice;
+    if (buyEl) buyEl.value = bPrice;
     if (depositEl) depositEl.value = dPrice > 0 ? dPrice : (rPrice > 0 ? rPrice * 10 : 0);
 
     const stock = p ? (p.stockQuantity != null ? p.stockQuantity : 10) : (Number(String(fallbackStock).replace(/[^0-9]/g, '')) || 10);

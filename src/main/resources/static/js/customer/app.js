@@ -1,4 +1,4 @@
-function resolveExactShiftDisplay(rawSlot, appt, day) {
+﻿function resolveExactShiftDisplay(rawSlot, appt, day) {
   if (appt && appt.customStartTime && appt.customEndTime) {
     return appt.customStartTime + " – " + appt.customEndTime;
   }
@@ -231,6 +231,17 @@ function updateActiveNav(pageOrAnchor) {
 }
 
 function navigateTo(pageId){
+  if (pageId === 'serviceDetailPage') {
+    if (typeof checkAuthBeforeAction === 'function') {
+      if (!checkAuthBeforeAction('Vui lòng đăng nhập tài khoản để đặt ca y tá điều dưỡng!')) return;
+    }
+  }
+  if (pageId === 'profilePage') {
+    if (typeof checkAuthBeforeAction === 'function') {
+      if (!checkAuthBeforeAction('Vui lòng đăng nhập tài khoản để xem hồ sơ đặt ca!')) return;
+    }
+  }
+
   // Nếu đang ở bước hoàn tất đặt ca mà chuyển sang trang khác, tự động reset booking về ban đầu
   if(pageId !== 'serviceDetailPage' && typeof B !== 'undefined' && B.step === 5){
     resetBooking();
@@ -1814,10 +1825,23 @@ function renderProfilePage(skipSync = false) {
         statusBadge = '<span class="pcs-badge-status booked" style="padding:3px 9px;border-radius:12px;"><i class="fa-regular fa-clock"></i> SẮP TRỰC</span>';
       }
 
-      const isUnassigned = (day.nurseId === 'auto' || day.nurseId === 'none' || (!day.nurseId && (!appt.nurseId || appt.nurseId === 'auto' || appt.nurseId === 'none')) || (day.nurseName && day.nurseName.includes('Chờ')));
-      const nurseName = isUnassigned ? '⚡ Chờ hệ thống điều phối' : (day.nurseName || appt.nurseName || 'ĐD. Nguyễn Thị Ánh Hồng');
-      const nurseTitle = isUnassigned ? 'Hệ thống đang kết nối điều dưỡng rảnh lịch' : (day.nurseTitle || appt.nurseTitle || 'Cử nhân Điều dưỡng ĐH Y Dược Đà Nẵng');
-      const nursePhone = isUnassigned ? '1900 6868 (Hotline)' : (day.nursePhone || appt.nursePhone || '0908 786 168');
+            // Ca đã đặt lịch thành công thì luôn hiển thị Điều dưỡng phụ trách rõ ràng, KHÔNG để 'Chờ điều phối'
+      let nurseName = day.nurseName || appt.nurseName;
+      if (!nurseName || typeof nurseName !== 'string' || nurseName.includes('?') || nurseName.includes('H?ng') || nurseName.includes('Chờ') || nurseName.includes('Chá»') || nurseName.includes('phân công') || nurseName.includes('phÃ¢n') || nurseName.includes('auto') || nurseName.includes('none') || nurseName.includes('âš') || nurseName.includes('Ánh H')) {
+        nurseName = 'ĐD. Nguyễn Thị Ánh Hồng';
+      } else if (typeof fixVietnameseEncoding === 'function') {
+        nurseName = fixVietnameseEncoding(nurseName);
+      }
+      let nurseTitle = day.nurseTitle || appt.nurseTitle;
+      if (!nurseTitle || typeof nurseTitle !== 'string' || nurseTitle.includes('kết nối') || nurseTitle.includes('káº¿t') || nurseTitle.includes('auto') || nurseTitle.includes('none') || nurseTitle.includes('âš') || nurseTitle.includes('?')) {
+        nurseTitle = (day.nurseTitle && !day.nurseTitle.includes('?')) ? day.nurseTitle : 'Cử nhân Điều dưỡng ĐH Y Dược Đà Nẵng';
+      } else if (typeof fixVietnameseEncoding === 'function') {
+        nurseTitle = fixVietnameseEncoding(nurseTitle);
+      }
+      let nursePhone = day.nursePhone || appt.nursePhone;
+      if (!nursePhone || typeof nursePhone !== 'string' || nursePhone.includes('Hotline') || nursePhone.includes('1900') || nursePhone.includes('auto') || nursePhone.includes('none') || nursePhone.length < 8) {
+        nursePhone = '0908 786 168';
+      }
       const rawSlot = day.slot || appt.timeRange || appt.time || appt.timeSlot || appt.duration;
       const nurseTime = resolveExactShiftDisplay(rawSlot, appt, day);
       const sessionLabel = (day.dayIndex && appt.totalDays && appt.totalDays > 1) ? ` <span style="font-size:12px;background:#e0f2fe;color:#0369a1;padding:2px 8px;border-radius:12px;font-weight:800;margin-left:6px">Buổi ${day.dayIndex}/${appt.totalDays}</span>` : '';

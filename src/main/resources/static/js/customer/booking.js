@@ -1,4 +1,4 @@
-const NURSE_AVATAR_MAP = {
+﻿const NURSE_AVATAR_MAP = {
   hong: {
     local: '/images/nurses/nurse_hong.jpg',
     remote: 'https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&q=80&w=300'
@@ -3862,7 +3862,7 @@ function hideErr(){
 }
 function goStep(n){
   if (n !== 5 && typeof checkAuthBeforeAction === 'function') {
-    if (!checkAuthBeforeAction('Vui lÃ²ng Ä‘Äƒng kÃ½ hoáº·c Ä‘Äƒng nháº­p tÃ i khoáº£n Ä‘á»ƒ Ä‘áº·t ca y tÃ¡ Ä‘iá»u dÆ°á»¡ng!')) return;
+    if (!checkAuthBeforeAction('Vui lòng đăng ký hoặc đăng nhập tài khoản để đặt ca y tá điều dưỡng!')) return;
   }
   B.step = n;
   hideErr();
@@ -3959,6 +3959,9 @@ function autoFinalizeOnNurseConfirm(resp) {
 
 function submitBooking(){
   try {
+    if (typeof checkAuthBeforeAction === 'function') {
+      if (!checkAuthBeforeAction('Vui lòng đăng nhập tài khoản để đặt ca y tá điều dưỡng!')) return;
+    }
     syncCurrentStepInputs();
     const serviceNames = (B.selectedSkillKeys && B.selectedSkillKeys.length > 0)
       ? (Array.isArray(B.selectedSkillKeys) ? B.selectedSkillKeys : []).map(k => (WZ_SKILLS.find(s=>s.k===k)||{}).n || k).join(', ')
@@ -4122,6 +4125,13 @@ function submitBooking(){
 function initBooking(){
   resetBooking(); renderStep();
   $('wzPanel').addEventListener('click',e=>{
+    if (typeof checkAuthBeforeAction === 'function' && (!B || B.step < 5)) {
+      if (!checkAuthBeforeAction('Vui lòng đăng nhập tài khoản để đặt ca y tá điều dưỡng!')) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+    }
     syncCurrentStepInputs();
     if(e.target.matches && e.target.matches('input[type="time"],input[type="date"]')){ try{ e.target.showPicker(); }catch(_){} }
     const el=e.target.closest('[data-act]'); if(!el)return;

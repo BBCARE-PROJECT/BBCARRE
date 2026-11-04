@@ -265,11 +265,11 @@ function getActiveNurseId() {
 }
 function getActiveNurseName() {
     const id = getActiveNurseId();
-    const saved = typeof localStorage !== 'undefined' ? (localStorage.getItem('bbcare_nurse_name') || '') : '';
-    if (saved && (saved.startsWith('ĐD.') || saved.startsWith('BS.'))) {
-        return saved;
+    let saved = typeof localStorage !== 'undefined' ? (localStorage.getItem('bbcare_nurse_name') || '') : '';
+    if (saved && !saved.includes('?') && (saved.startsWith('ĐD.') || saved.startsWith('BS.'))) {
+        return (typeof fixVietnameseEncoding === 'function') ? fixVietnameseEncoding(saved) : saved;
     }
-    return (NURSE_INFO_MAP[id] && NURSE_INFO_MAP[id].name) || 'ĐD. Nguyễn Thị Ánh Hồng';
+    return 'ĐD. Nguyễn Thị Ánh Hồng';
 }
 function isMatchCurrentNurse(a) {
     if (!a) return false;

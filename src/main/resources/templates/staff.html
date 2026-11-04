@@ -1345,36 +1345,103 @@
 
 <!-- Modal Edit Product (Điều Chỉnh Sản Phẩm / Thiết Bị Kho) -->
 <div id="editProductModal" class="portal-modal">
-    <div class="modal-content-card">
+    <div class="modal-content-card" style="max-width: 640px; width: 100%;">
         <div class="modal-header-bar">
             <h3><i class="fa-solid fa-pen-to-square" style="color: var(--primary);"></i> Điều Chỉnh Sản Phẩm / Thiết Bị Kho</h3>
             <button class="modal-close-btn" onclick="closeModal('editProductModal')">✕</button>
         </div>
         <form onsubmit="submitEditProduct(event)">
             <input type="hidden" id="editProdId">
-            <div class="modal-body-scroll">
-                <div class="form-group-custom">
-                    <label>Mã sản phẩm:</label>
-                    <input type="text" id="editProdCode" class="form-control-custom" readonly style="background:#f1f5f9;font-weight:700;">
-                </div>
-                <div class="form-group-custom">
-                    <label>Tên thiết bị / Thuốc / TPCN *</label>
-                    <input type="text" id="editProdName" class="form-control-custom" required>
-                </div>
-                <div class="form-grid-2">
+            <div class="modal-body-scroll" style="max-height: 72vh; overflow-y: auto; padding: 20px;">
+                <div class="form-grid-2" style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
                     <div class="form-group-custom">
-                        <label>Đơn giá niêm yết *</label>
-                        <input type="text" id="editProdPrice" class="form-control-custom" required>
+                        <label style="font-weight: 700; font-size: 13px; color: #334155;">Mã sản phẩm:</label>
+                        <input type="text" id="editProdCode" class="form-control-custom" readonly style="background:#f1f5f9; font-weight:700; color:#0284c7;">
                     </div>
                     <div class="form-group-custom">
-                        <label>Số lượng tồn kho *</label>
-                        <input type="text" id="editProdStock" class="form-control-custom" required>
+                        <label style="font-weight: 700; font-size: 13px; color: #334155;">Phân loại danh mục:</label>
+                        <select id="editProdCategory" class="form-control-custom" style="font-weight: 600;">
+                            <option value="hohap">Hô hấp & Bình Oxy</option>
+                            <option value="thietbi">Thiết bị & Hỗ trợ vận động</option>
+                            <option value="vattu">Dụng cụ & Vật tư y tế</option>
+                            <option value="tpcn">Thực phẩm chức năng (TPCN)</option>
+                        </select>
                     </div>
+                </div>
+
+                <div class="form-group-custom" style="margin-bottom: 14px;">
+                    <label style="font-weight: 700; font-size: 13px; color: #334155;">Tên thiết bị / Thuốc / TPCN *</label>
+                    <input type="text" id="editProdName" class="form-control-custom" required placeholder="Nhập tên thiết bị hoặc thuốc...">
+                </div>
+
+                <div class="form-grid-2" style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+                    <div class="form-group-custom">
+                        <label style="font-weight: 700; font-size: 13px; color: #334155;">Hình thức sản phẩm (Thẻ loại):</label>
+                        <select id="editProdActionType" class="form-control-custom" onchange="toggleEditProductPriceInputs(this.value)" style="font-weight: 700; color: #0284c7;">
+                            <option value="dual">Thuê & Bán (Cả hai hình thức)</option>
+                            <option value="rent">Chỉ Cho Thuê theo ngày</option>
+                            <option value="buy">Bán Đứt Vĩnh Viễn</option>
+                        </select>
+                    </div>
+                    <div class="form-group-custom">
+                        <label style="font-weight: 700; font-size: 13px; color: #334155;">Số lượng tồn kho *</label>
+                        <input type="number" id="editProdStock" class="form-control-custom" required min="0" placeholder="Số lượng trong kho...">
+                    </div>
+                </div>
+
+                <!-- KHỐI ĐƠN GIÁ LINH HOẠT THEO HÌNH THỨC (KHÔNG BỊ MẤT GIÁ) -->
+                <div style="background: #f8fafc; border: 1.5px solid #e2e8f0; border-radius: 12px; padding: 14px; margin-bottom: 16px;">
+                    <div style="font-size: 12.5px; font-weight: 800; color: #0284c7; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
+                        <i class="fa-solid fa-tag"></i> Thiết lập Đơn giá & Tiền cọc (VNĐ)
+                    </div>
+                    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px;">
+                        <div class="form-group-custom" id="editProdRentBox">
+                            <label style="font-size: 12px; font-weight: 700; color: #0f172a;">Giá thuê theo ngày (đ/ngày):</label>
+                            <input type="number" id="editProdRentPrice" class="form-control-custom" min="0" placeholder="VD: 200000">
+                        </div>
+                        <div class="form-group-custom" id="editProdBuyBox">
+                            <label style="font-size: 12px; font-weight: 700; color: #0f172a;">Giá bán đứt (đ):</label>
+                            <input type="number" id="editProdBuyPrice" class="form-control-custom" min="0" placeholder="VD: 18500000">
+                        </div>
+                        <div class="form-group-custom" id="editProdDepositBox">
+                            <label style="font-size: 12px; font-weight: 700; color: #0f172a;">Tiền đặt cọc (đ):</label>
+                            <input type="number" id="editProdDepositPrice" class="form-control-custom" min="0" placeholder="VD: 2000000">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- KHỐI HÌNH ẢNH SẢN PHẨM: LINK URL HOẶC UPLOAD TỪ MÁY TÍNH -->
+                <div style="background: #f0fdf4; border: 1.5px solid #bbf7d0; border-radius: 12px; padding: 14px; margin-bottom: 16px;">
+                    <div style="font-size: 12.5px; font-weight: 800; color: #15803d; margin-bottom: 10px; display: flex; align-items: center; gap: 6px;">
+                        <i class="fa-solid fa-image"></i> Hình ảnh sản phẩm (Link ảnh / Upload ảnh)
+                    </div>
+                    <div style="display: flex; gap: 14px; align-items: center;">
+                        <div style="width: 80px; height: 80px; min-width: 80px; border-radius: 10px; border: 1.5px solid #cbd5e1; background: #fff; overflow: hidden; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.06);">
+                            <img id="editProdImagePreview" src="https://images.unsplash.com/photo-1584362917165-526a968579e8?auto=format&fit=crop&q=80&w=600" alt="Preview" style="width:100%; height:100%; object-fit:contain;">
+                        </div>
+                        <div style="flex: 1; display: flex; flex-direction: column; gap: 8px;">
+                            <div>
+                                <label style="font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 3px; display: block;">Dán link ảnh (URL hoặc Google Drive link):</label>
+                                <input type="text" id="editProdImageUrl" class="form-control-custom" placeholder="https://... hoặc link Google Drive ảnh" oninput="if(this.value.trim()){ document.getElementById('editProdImagePreview').src = (typeof normalizeProductImageUrl==='function'?normalizeProductImageUrl(this.value.trim()):this.value.trim()); }">
+                            </div>
+                            <div>
+                                <label style="font-size: 12px; font-weight: 700; color: #334155; margin-bottom: 3px; display: block;">Hoặc tải file ảnh từ máy tính:</label>
+                                <input type="file" id="editProdImageFile" accept="image/*" class="form-control-custom" style="padding: 5px 8px; font-size: 12px;" onchange="if(this.files && this.files[0]){ const r=new FileReader(); r.onload=function(e){ document.getElementById('editProdImagePreview').src=e.target.result; }; r.readAsDataURL(this.files[0]); }">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group-custom">
+                    <label style="font-weight: 700; font-size: 13px; color: #334155;">Mô tả chi tiết / Hướng dẫn sử dụng:</label>
+                    <textarea id="editProdDesc" class="form-control-custom" rows="2" placeholder="Thông số kỹ thuật, quy cách đóng gói, xuất xứ..."></textarea>
                 </div>
             </div>
-            <div class="modal-footer-bar">
+            <div class="modal-footer-bar" style="padding: 14px 20px; border-top: 1px solid #e2e8f0; display: flex; justify-content: flex-end; gap: 10px; background: #f8fafc;">
                 <button type="button" class="btn-secondary" onclick="closeModal('editProductModal')">Hủy</button>
-                <button type="submit" class="btn-primary"><i class="fa-solid fa-floppy-disk"></i> Lưu thay đổi</button>
+                <button type="submit" class="btn-primary" style="background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%); color: #fff; border: none; padding: 10px 22px; border-radius: 10px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px;">
+                    <i class="fa-solid fa-floppy-disk"></i> Lưu thay đổi
+                </button>
             </div>
         </form>
     </div>
