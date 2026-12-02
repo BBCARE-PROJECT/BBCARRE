@@ -1,0 +1,24 @@
+# ==========================================
+# MẪU CẤU HÌNH LOCAL CHO BBCARE (SAO CHÉP THÀNH application-local.properties)
+# Lưu ý: File application-local.properties đã nằm trong .gitignore, KHÔNG commit lên Git.
+# ==========================================
+
+# 1. Microsoft SQL Server
+spring.datasource.url=jdbc:sqlserver://localhost:1433;databaseName=bbcare_db;encrypt=true;trustServerCertificate=true;sendStringParametersAsUnicode=true
+spring.datasource.username=sa
+spring.datasource.password=YOUR_SQL_SERVER_PASSWORD
+
+# 2. PayOS VietQR (để trống nếu dùng chế độ Mock Sandbox)
+payos.client-id=YOUR_PAYOS_CLIENT_ID
+payos.api-key=YOUR_PAYOS_API_KEY
+payos.checksum-key=YOUR_PAYOS_CHECKSUM_KEY
+payos.return-url=http://localhost:8080/?payment=success
+payos.cancel-url=http://localhost:8080/?payment=cancel
+
+# 3. Google Gemini AI (Trợ lý sức khỏe BBAI)
+gemini.api.key=YOUR_GEMINI_API_KEY
+gemini.api.model=gemini-flash-lite-latest
+
+# 4. Google OAuth2
+google.client.id=YOUR_GOOGLE_CLIENT_ID
+google.client.secret=YOUR_GOOGLE_CLIENT_SECRET

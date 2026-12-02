@@ -1,0 +1,10 @@
+tcId,keyword,category,expectedResult,expectedMinCount
+TC-SEARCH-001,oxy,all,FOUND,1
+TC-SEARCH-002,OXY,all,FOUND,1
+TC-SEARCH-003,xe lăn,dichuyen,FOUND,1
+TC-SEARCH-004,,hohap,FOUND,1
+TC-SEARCH-005,,tpcn,FOUND,1
+TC-SEARCH-006,zzzxxyy999,all,NOT_FOUND,0
+TC-SEARCH-007,<script>alert(1)</script>,all,SAFE,0
+TC-SEARCH-008,' OR 1=1 --,all,SAFE,0
+TC-SEARCH-009,máy    oxy,all,FOUND,1

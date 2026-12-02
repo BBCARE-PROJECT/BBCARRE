@@ -3,7 +3,6 @@
    Dành cho dự án Spring Boot + Thymeleaf
    ========================================================================== */
 
-@import url('../portal.css');
 
 /* Tùy biến phong cách riêng cho Điều Dưỡng (Tone màu Xanh Ngọc Y Tế & Trắng) */
 .role-badge-nurse {
@@ -19,4 +18,1912 @@
 .vital-metric-card:hover {
     transform: translateY(-2px);
     box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.08);
+}
+
+/* ==========================================================================
+   LỊCH ĐIỀU HƯỚNG CA TRỰC THEO NGÀY (NURSE CALENDAR NAVIGATION STRIP)
+   ========================================================================== */
+.nurse-calendar-nav-wrapper {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 16px 20px;
+    margin-bottom: 22px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.04);
+}
+
+.nurse-cal-top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #f1f5f9;
+}
+
+.nurse-cal-date-label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.nurse-cal-date-label h4 {
+    margin: 0;
+    font-size: 16.5px;
+    font-weight: 800;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.nurse-cal-nav-btns {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.btn-cal-nav {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    border-radius: 9px;
+    border: 1px solid #cbd5e1;
+    background: #ffffff;
+    color: #334155;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.btn-cal-nav:hover {
+    background: #f8fafc;
+    border-color: #94a3b8;
+    color: #0f172a;
+    transform: translateY(-1px);
+}
+
+.btn-cal-today {
+    background: #ecfdf5;
+    border-color: #a7f3d0;
+    color: #047857;
+    font-weight: 800;
+}
+
+.btn-cal-today:hover {
+    background: #d1fae5;
+    border-color: #6ee7b7;
+}
+
+.nurse-cal-picker-input {
+    padding: 6px 12px;
+    border-radius: 9px;
+    border: 1px solid #cbd5e1;
+    font-size: 13px;
+    font-weight: 600;
+    color: #1e293b;
+    outline: none;
+    cursor: pointer;
+    background: #f8fafc;
+    font-family: inherit;
+    transition: all 0.2s ease;
+}
+
+.nurse-cal-picker-input:hover,
+.nurse-cal-picker-input:focus {
+    border-color: var(--primary, #059669);
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.12);
+}
+
+.nurse-week-strip {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 10px;
+}
+
+@media (max-width: 900px) {
+    .nurse-week-strip {
+        grid-template-columns: repeat(4, 1fr);
+    }
+}
+
+@media (max-width: 600px) {
+    .nurse-week-strip {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+.nurse-day-pill {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 10px 6px;
+    border-radius: 12px;
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    user-select: none;
+    text-align: center;
+}
+
+.nurse-day-pill:hover {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+    transform: translateY(-2px);
+}
+
+.nurse-day-pill.active {
+    background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+    border-color: #047857;
+    color: #ffffff;
+    box-shadow: 0 6px 16px rgba(5, 150, 105, 0.25);
+    transform: translateY(-2px);
+}
+
+.nurse-day-pill .day-name {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    color: #64748b;
+    letter-spacing: 0.3px;
+}
+
+.nurse-day-pill.active .day-name {
+    color: #e6fffa;
+}
+
+.nurse-day-pill .day-number {
+    font-size: 19px;
+    font-weight: 800;
+    margin: 3px 0;
+    color: #0f172a;
+}
+
+.nurse-day-pill.active .day-number {
+    color: #ffffff;
+}
+
+.nurse-day-pill .day-badge {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 10px;
+    background: #e2e8f0;
+    color: #475569;
+    white-space: nowrap;
+}
+
+.nurse-day-pill.has-shift .day-badge {
+    background: #dbeafe;
+    color: #1e40af;
+}
+
+.nurse-day-pill.active .day-badge {
+    background: rgba(255, 255, 255, 0.28);
+    color: #ffffff;
+}
+
+.nurse-day-pill.completed-shift .day-badge {
+    background: #dcfce7;
+    color: #15803d;
+}
+
+.nurse-day-pill.active.completed-shift .day-badge {
+    background: rgba(255, 255, 255, 0.32);
+    color: #ffffff;
+}
+
+
+/* ==========================================================================
+   THIẾT KẾ CARD CA TRỰC ĐẲNG CẤP (MODERN 2-COLUMN HEALTHCARE UI)
+   ========================================================================== */
+.n-subtabs-wrap {
+    display: flex;
+    gap: 8px;
+    margin: 16px 24px 0;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #f1f5f9;
+}
+.n-subtab-btn {
+    padding: 8px 18px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: 13px;
+    border: 1px solid #e2e8f0;
+    background: #ffffff;
+    color: #475569;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.2s ease;
+}
+.n-subtab-btn:hover {
+    background: #f8fafc;
+    border-color: #cbd5e1;
+    color: #0f172a;
+}
+.n-subtab-btn.active {
+    background: #0284c7 !important;
+    color: #ffffff !important;
+    border-color: #0284c7 !important;
+    box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25) !important;
+}
+.n-subtab-count {
+    background: rgba(15, 23, 42, 0.08);
+    padding: 2px 8px;
+    border-radius: 9999px;
+    font-size: 11.5px;
+    font-weight: 800;
+}
+.n-subtab-btn.active .n-subtab-count {
+    background: rgba(255, 255, 255, 0.25);
+    color: #ffffff;
+}
+
+.n-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 16px;
+    padding: 16px 18px;
+    margin-bottom: 14px;
+    box-shadow: 0 4px 16px -2px rgba(15, 23, 42, 0.04);
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    position: relative;
+}
+.n-card:hover {
+    border-color: #bae6fd;
+    box-shadow: 0 8px 24px -4px rgba(2, 132, 199, 0.09);
+}
+.n-card.longest-waiting {
+    border-left: 4px solid #0284c7;
+}
+
+/* Bố cục 2 cột chính trong thẻ ca trực */
+.n-card-grid {
+    display: grid;
+    grid-template-columns: 1.15fr 1fr;
+    gap: 18px;
+    align-items: stretch;
+}
+
+@media (max-width: 960px) {
+    .n-card-grid {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+}
+
+/* CỘT TRÁI: HỒ SƠ BỆNH NHÂN & CA KHÁM */
+.n-col-info {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 8px;
+    padding-right: 6px;
+}
+.n-top-badges {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.n-code-badge {
+    font-size: 13.5px;
+    font-weight: 900;
+    color: #0284c7;
+    background: #f0f9ff;
+    padding: 3px 9px;
+    border-radius: 8px;
+    border: 1px solid #bae6fd;
+    letter-spacing: -0.01em;
+}
+.n-time-tag {
+    font-size: 11.5px;
+    color: #64748b;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.n-status-pill-wait {
+    font-size: 11px;
+    font-weight: 700;
+    color: #b45309;
+    background: #fef3c7;
+    border: 1px solid #fde68a;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.n-patient-title-row {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    margin-top: 2px;
+}
+.n-patient-name {
+    font-size: 15.5px;
+    font-weight: 800;
+    color: #0f172a;
+}
+.n-patient-addr {
+    font-size: 12.5px;
+    color: #475569;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    margin-top: 3px;
+}
+
+.n-service-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    color: #0369a1;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 6px;
+}
+.n-reason-pill {
+    font-size: 11.5px;
+    color: #b45309;
+    background: #fffbeb;
+    border: 1px solid #fef3c7;
+    padding: 3px 9px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.n-contact-strip {
+    font-size: 12px;
+    color: #475569;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-top: 6px;
+    border-top: 1px dashed #f1f5f9;
+}
+.n-contact-strip a {
+    color: #0284c7;
+    font-weight: 700;
+    text-decoration: none;
+}
+.n-contact-strip a:hover {
+    text-decoration: underline;
+}
+
+/* CỘT PHẢI: DUYỆT LỊCH TRỰC & THAO TÁC (TINH GỌN, SANG TRỌNG) */
+.n-col-action {
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+}
+.n-sched-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: #0369a1;
+    font-weight: 700;
+}
+.n-btn-restore {
+    background: transparent;
+    border: none;
+    color: #64748b;
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    padding: 2px 5px;
+    border-radius: 4px;
+    transition: all 0.15s ease;
+}
+.n-btn-restore:hover {
+    background: #e2e8f0;
+    color: #0f172a;
+}
+
+.n-days-container {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+.n-day-item {
+    background: #ffffff;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 4px 8px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    transition: all 0.15s ease;
+}
+.n-day-item.checked {
+    border-color: #38bdf8;
+    background: #f0f9ff;
+}
+.n-day-item input[type="checkbox"] {
+    width: 15px;
+    height: 15px;
+    accent-color: #0284c7;
+    cursor: pointer;
+}
+.n-day-item .n-day-name {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #0f172a;
+    min-width: 75px;
+}
+.n-day-item .n-day-date {
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    padding: 2px 4px;
+    font-size: 11.5px;
+    color: #0f172a;
+    font-weight: 600;
+    background: #fff;
+}
+.n-day-item .n-day-slot {
+    flex: 1;
+    border: 1px solid #cbd5e1;
+    border-radius: 4px;
+    padding: 2px 4px;
+    font-size: 11.5px;
+    color: #0f172a;
+    font-weight: 600;
+    background: #fff;
+}
+.n-btn-del-day {
+    background: #fee2e2;
+    border: none;
+    color: #dc2626;
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.15s ease;
+}
+.n-btn-del-day:hover {
+    background: #fca5a5;
+    color: #991b1b;
+}
+
+.n-action-bottom-row {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin-top: 2px;
+}
+.n-note-input {
+    flex: 1;
+    padding: 6px 10px;
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    font-size: 11.5px;
+    color: #0f172a;
+    outline: none;
+    background: #ffffff;
+    transition: all 0.2s ease;
+}
+.n-note-input:focus {
+    border-color: #0284c7;
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.1);
+}
+.n-btn-confirm-main {
+    background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+    color: #ffffff;
+    border: none;
+    padding: 6px 12px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    box-shadow: 0 2px 6px rgba(2, 132, 199, 0.2);
+    transition: all 0.2s ease;
+}
+.n-btn-confirm-main:hover {
+    transform: translateY(-1px);
+    box-shadow: 0 4px 10px rgba(2, 132, 199, 0.3);
+}
+
+.n-btn-chat-alt {
+    background: #ffffff;
+    color: #0284c7;
+    border: 1px solid #bae6fd;
+    padding: 5px 9px;
+    border-radius: 6px;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    white-space: nowrap;
+    transition: all 0.2s ease;
+}
+.n-btn-chat-alt:hover {
+    background: #f0f9ff;
+    border-color: #0284c7;
+}
+
+.n-sub-tools {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 11px;
+    color: #64748b;
+    padding-top: 2px;
+}
+.n-btn-add-mini {
+    background: transparent;
+    border: none;
+    color: #0284c7;
+    font-weight: 700;
+    font-size: 11px;
+    cursor: pointer;
+    padding: 0;
+}
+.n-btn-add-mini:hover {
+    text-decoration: underline;
+}
+
+
+/* ==========================================================================
+   CA TRỰC ĐANG THỰC HIỆN - THIẾT KẾ ĐẲNG CẤP, TINH GỌN (MODERN HERO CARD)
+   ========================================================================== */
+.nurse-calendar-nav-wrapper {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 14px;
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.03);
+}
+.nurse-cal-top-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 10px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #f1f5f9;
+}
+.nurse-cal-date-label h4 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 800;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+.nurse-day-pill {
+    padding: 8px 4px;
+    border-radius: 10px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    text-align: center;
+}
+.nurse-day-pill:hover {
+    background: #f1f5f9;
+    border-color: #cbd5e1;
+    transform: translateY(-1px);
+}
+.nurse-day-pill.active {
+    background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%) !important;
+    border-color: #0284c7 !important;
+    color: #ffffff !important;
+    box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25) !important;
+    transform: translateY(-1px);
+}
+.nurse-day-pill.active .day-name {
+    color: #e0f2fe !important;
+}
+.nurse-day-pill.active .day-number {
+    color: #ffffff !important;
+}
+.nurse-day-pill.active .day-badge {
+    background: rgba(255, 255, 255, 0.25) !important;
+    color: #ffffff !important;
+}
+
+.modern-active-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0 !important;
+    border-radius: 16px !important;
+    padding: 18px 20px !important;
+    box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05) !important;
+    margin-bottom: 18px;
+}
+.shift-hero-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 14px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid #f1f5f9;
+}
+.patient-profile-large {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+.patient-avatar-modern {
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: #f0f9ff;
+    border: 1.5px solid #bae6fd;
+    color: #0284c7;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    box-shadow: 0 2px 8px rgba(2, 132, 199, 0.12);
+    flex-shrink: 0;
+}
+.patient-header-details h3 {
+    font-size: 17px !important;
+    font-weight: 800;
+    color: #0f172a;
+    line-height: 1.2;
+    margin: 0 0 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.shift-code-tag {
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    padding: 2px 8px !important;
+    background: #f0f9ff !important;
+    color: #0284c7 !important;
+    border: 1px solid #bae6fd !important;
+    border-radius: 6px !important;
+    letter-spacing: 0.2px;
+}
+.patient-header-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    font-size: 12.5px;
+    color: #64748b;
+}
+
+.modern-shift-info-strip {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 10px 14px;
+    margin-top: 14px;
+    font-size: 12.5px;
+    color: #334155;
+}
+.modern-info-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.modern-info-lbl {
+    font-weight: 700;
+    color: #64748b;
+    font-size: 12px;
+}
+.modern-info-val {
+    color: #0f172a;
+    font-weight: 600;
+}
+.modern-info-val a {
+    color: #0284c7;
+    text-decoration: none;
+    font-weight: 700;
+}
+.modern-info-val a:hover {
+    text-decoration: underline;
+}
+
+.vitals-section-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin: 16px 0 10px;
+}
+.vitals-section-title h4 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 800;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.vitals-metric-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+}
+@media (max-width: 900px) {
+    .vitals-metric-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+.vital-metric-card {
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 12px 14px;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+    transition: all 0.2s ease;
+}
+.vital-metric-card:hover {
+    border-color: #cbd5e1;
+    transform: translateY(-1px);
+    box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+}
+.vital-card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 4px;
+}
+.vital-name {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #64748b;
+}
+.vital-icon-circle {
+    width: 26px;
+    height: 26px;
+    border-radius: 6px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+}
+.vital-hr .vital-icon-circle { background: #fef2f2; color: #ef4444; }
+.vital-bp .vital-icon-circle { background: #eff6ff; color: #3b82f6; }
+.vital-spo2 .vital-icon-circle { background: #f0fdf4; color: #10b981; }
+.vital-temp .vital-icon-circle { background: #fffbeb; color: #f59e0b; }
+
+.vital-number-display {
+    display: flex;
+    align-items: baseline;
+    gap: 4px;
+    margin-bottom: 4px;
+}
+.vital-main-number {
+    font-size: 20px;
+    font-weight: 900;
+    color: #0f172a;
+    letter-spacing: -0.02em;
+}
+.vital-unit-text {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: #94a3b8;
+}
+.vital-status-pill {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 2px 6px;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+.vital-status-pill.normal {
+    background: #ecfdf5;
+    color: #059669;
+    border: 1px solid #a7f3d0;
+}
+
+/* ==========================================================================
+   ẨN BREADCRUMB VÀ TOOLBAR GỌN GÀNG CHO DANH SÁCH CA MỚI (TAB REQUESTS)
+   ========================================================================== */
+.topbar-breadcrumb {
+    display: none !important;
+}
+
+.topbar-page-info h2 {
+    margin: 0 !important;
+    line-height: 1.2 !important;
+    font-size: 19px !important;
+}
+
+.nurse-requests-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 20px;
+    border-bottom: 1px solid #f1f5f9;
+    gap: 16px;
+    flex-wrap: wrap;
+    background: #ffffff;
+    border-radius: 16px 16px 0 0;
+}
+
+.nurse-requests-toolbar .n-subtabs-wrap {
+    margin: 0 !important;
+    padding: 0 !important;
+    border-bottom: none !important;
+    display: flex;
+    gap: 10px;
+}
+
+.nurse-requests-toolbar .nurse-toolbar-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.nurse-requests-toolbar .search-input-box {
+    display: flex;
+    align-items: center;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 6px 14px;
+    gap: 8px;
+    transition: all 0.2s ease;
+}
+
+.nurse-requests-toolbar .search-input-box:focus-within {
+    border-color: #0284c7;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+}
+
+.nurse-requests-toolbar .search-input-box input {
+    border: none;
+    background: transparent;
+    font-size: 13px;
+    color: #1e293b;
+    outline: none;
+    width: 220px;
+}
+
+.nurse-requests-toolbar .search-input-box i {
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+.nurse-requests-toolbar .form-select-sm {
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    border-radius: 10px;
+    padding: 7px 14px;
+    font-size: 13px;
+    color: #334155;
+    outline: none;
+    cursor: pointer;
+    font-weight: 500;
+    transition: all 0.2s ease;
+}
+
+.nurse-requests-toolbar .form-select-sm:focus {
+    border-color: #0284c7;
+    background: #ffffff;
+}
+
+/* ==========================================================================
+   GỘP TOOLBAR CA TRỰC LÊN TOPBAR (1 DÒNG DUY NHẤT, KHÔNG TIÊU ĐỀ RỜI)
+   ========================================================================== */
+.nurse-topbar-requests-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.nurse-topbar-requests-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-right: 8px;
+}
+
+.nurse-topbar-requests-actions .search-input-box {
+    display: flex;
+    align-items: center;
+    background: #f8fafc;
+    border: 1px solid #e2e8f0;
+    border-radius: 10px;
+    padding: 6px 14px;
+    gap: 8px;
+    transition: all 0.2s ease;
+}
+
+.nurse-topbar-requests-actions .search-input-box:focus-within {
+    border-color: #0284c7;
+    background: #ffffff;
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12);
+}
+
+.nurse-topbar-requests-actions .search-input-box input {
+    border: none;
+    background: transparent;
+    font-size: 13px;
+    color: #1e293b;
+    outline: none;
+    width: 210px;
+}
+
+.nurse-topbar-requests-actions .search-input-box i {
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+.nurse-topbar-requests-actions .form-select-sm {
+    border: 1px solid #e2e8f0;
+    background: #f8fafc;
+    border-radius: 10px;
+    padding: 7px 14px;
+    font-size: 13px;
+    color: #334155;
+    outline: none;
+    cursor: pointer;
+    font-weight: 500;
+    transition: all 0.2s ease;
+}
+
+.nurse-topbar-requests-actions .form-select-sm:focus {
+    border-color: #0284c7;
+    background: #ffffff;
+}
+
+@media (max-width: 1024px) {
+    .nurse-topbar-requests-actions .search-input-box input {
+        width: 130px;
+    }
+}
+
+/* ==========================================================================
+   GỘP TOOLBAR LỊCH TRỰC TAB 3 LÊN TOPBAR
+   ========================================================================== */
+.nurse-topbar-shifts-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+}
+
+.nurse-topbar-shifts-toolbar .nurse-cal-date-label h4 {
+    margin: 0;
+    font-size: 14.5px;
+    font-weight: 800;
+    color: #0f172a;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    white-space: nowrap;
+}
+
+.nurse-topbar-shifts-toolbar .nurse-cal-nav-btns {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.nurse-topbar-shifts-actions {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-right: 8px;
+}
+
+
+/* ==========================================================================
+   HỆ THỐNG LỊCH TOÀN MÀN HÌNH HỢP NHẤT (UNIFIED FULLSCREEN CALENDAR SYSTEM)
+   1 Thanh Header duy nhất + Lưới Lịch tràn 100% khung hình + Ô liền mạch Full-Cell
+   ========================================================================== */
+
+/* 1. Ẩn hoàn toàn Topbar thừa khi đang ở 2 Tab Lịch để dồn 100% diện tích cho Lịch */
+.portal-main:has(#tab-active-shifts.active) .portal-topbar,
+.portal-main:has(#tab-busy-schedule.active) .portal-topbar {
+    display: none !important;
+}
+
+.portal-content:has(#tab-active-shifts.active),
+.portal-content:has(#tab-busy-schedule.active) {
+    height: 100vh !important;
+    max-height: 100vh !important;
+    padding: 8px 10px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    box-sizing: border-box !important;
+}
+
+#tab-active-shifts.active,
+#tab-busy-schedule.active {
+    display: flex !important;
+    flex-direction: column !important;
+    flex: 1 1 0% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    overflow: hidden !important;
+}
+
+/* 2. Khung Card Hợp Nhất (Header + Lịch nối liền 1 khối duy nhất, bao trọn khung hình) */
+.nurse-unified-calendar-shell {
+    flex: 1 1 0% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    margin: 0 !important;
+    background: #ffffff !important;
+    border-radius: 12px !important;
+    border: 1.5px solid #cbd5e1 !important;
+    box-shadow: 0 4px 20px rgba(15, 23, 42, 0.06) !important;
+    overflow: hidden !important;
+}
+
+/* 3. Thanh Header Hợp Nhất (Chỉ 1 dòng gọn gàng trên đỉnh bảng lịch) */
+.nurse-unified-calendar-header {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 10px !important;
+    padding: 7px 12px !important;
+    background: #ffffff !important;
+    border-bottom: 1.5px solid #cbd5e1 !important;
+    flex-wrap: wrap !important;
+    flex-shrink: 0 !important;
+}
+
+.nurse-cal-header-left,
+.nurse-busy-header-left {
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    flex-wrap: wrap !important;
+    flex: 1 1 auto !important;
+}
+
+.nurse-cal-header-right {
+    display: flex !important;
+    align-items: center !important;
+    gap: 12px !important;
+    flex-wrap: wrap !important;
+}
+
+.nurse-header-quick-icons {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    padding-left: 8px !important;
+    border-left: 1px solid #e2e8f0 !important;
+}
+
+.nurse-header-quick-icons .topbar-btn-icon {
+    width: 34px !important;
+    height: 34px !important;
+    border-radius: 8px !important;
+}
+
+/* Cụm nút chuyển chế độ Tuần / Ngày / Đã kết thúc */
+.nurse-view-mode-pill-group {
+    display: inline-flex !important;
+    background: #f1f5f9 !important;
+    padding: 3px !important;
+    border-radius: 9px !important;
+    border: 1px solid #e2e8f0 !important;
+    gap: 2px !important;
+}
+
+.nurse-view-mode-btn {
+    padding: 5px 11px !important;
+    border-radius: 7px !important;
+    border: none !important;
+    font-size: 12px !important;
+    font-weight: 700 !important;
+    cursor: pointer !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    background: transparent !important;
+    color: #475569 !important;
+    transition: all 0.18s ease !important;
+    white-space: nowrap !important;
+}
+
+.nurse-view-mode-btn:hover {
+    color: #0f172a !important;
+    background: rgba(255, 255, 255, 0.6) !important;
+}
+
+.nurse-view-mode-btn.active {
+    background: #0284c7 !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 6px rgba(2, 132, 199, 0.25) !important;
+}
+
+/* Điều hướng tuần nhỏ gọn */
+.nurse-week-nav-inline {
+    display: flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+}
+
+.btn-cal-nav-compact {
+    width: 30px !important;
+    height: 30px !important;
+    border-radius: 7px !important;
+    border: 1px solid #cbd5e1 !important;
+    background: #ffffff !important;
+    cursor: pointer !important;
+    font-weight: 700 !important;
+    color: #334155 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    transition: all 0.15s ease !important;
+}
+
+.btn-cal-nav-compact:hover {
+    background: #f1f5f9 !important;
+    border-color: #94a3b8 !important;
+    color: #0f172a !important;
+}
+
+.nurse-week-range-label {
+    font-size: 12.5px !important;
+    font-weight: 800 !important;
+    color: #0284c7 !important;
+    min-width: 158px !important;
+    text-align: center !important;
+    background: #f8fafc !important;
+    padding: 4px 10px !important;
+    border-radius: 7px !important;
+    border: 1px solid #e2e8f0 !important;
+}
+
+.btn-cal-reset-week {
+    padding: 5px 10px !important;
+    border-radius: 7px !important;
+    border: 1px solid #0284c7 !important;
+    background: #e0f2fe !important;
+    color: #0284c7 !important;
+    cursor: pointer !important;
+    font-weight: 700 !important;
+    font-size: 11.5px !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    white-space: nowrap !important;
+    transition: all 0.15s ease !important;
+}
+
+.btn-cal-reset-week:hover {
+    background: #bae6fd !important;
+}
+
+/* Chú thích màu sắc (Legend) */
+.nurse-legend-inline {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    font-size: 11.5px !important;
+    font-weight: 700 !important;
+    flex-wrap: wrap !important;
+}
+
+.nurse-legend-inline .legend-item {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    white-space: nowrap !important;
+}
+
+.nurse-legend-inline .legend-item.blue { color: #1d4ed8; }
+.nurse-legend-inline .legend-item.orange { color: #c2410c; }
+.nurse-legend-inline .legend-item.green { color: #15803d; }
+.nurse-legend-inline .legend-item.red { color: #dc2626; }
+.nurse-legend-inline .legend-item.amber { color: #d97706; }
+
+.legend-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
+    display: inline-block;
+}
+.legend-dot.blue { background: #3b82f6; }
+.legend-dot.orange { background: #f97316; }
+.legend-dot.green { background: #22c55e; }
+.legend-dot.green-round { background: #22c55e; border-radius: 50%; }
+.legend-dot.red-round { background: #ef4444; border-radius: 50%; }
+.legend-dot.amber-round { background: #f59e0b; border-radius: 50%; }
+
+/* 4. Thanh Công Cụ Thêm Lịch Bận Inline (Gộp trên 1 hàng duy nhất) */
+.nurse-busy-title-pill {
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    font-size: 13.5px !important;
+    font-weight: 800 !important;
+    color: #0f172a !important;
+    padding-right: 10px !important;
+    border-right: 1.5px solid #e2e8f0 !important;
+    white-space: nowrap !important;
+}
+
+.nurse-busy-title-pill i {
+    color: #0284c7 !important;
+    font-size: 15px !important;
+}
+
+.nurse-busy-inline-form {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    flex-wrap: wrap !important;
+    flex: 1 1 auto !important;
+}
+
+.busy-inline-control {
+    height: 34px !important;
+    padding: 0 9px !important;
+    border-radius: 7px !important;
+    border: 1px solid #cbd5e1 !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    color: #1e293b !important;
+    background: #f8fafc !important;
+    outline: none !important;
+    cursor: pointer !important;
+    transition: all 0.15s ease !important;
+}
+
+.busy-inline-control:focus,
+.busy-inline-control:hover {
+    border-color: #0284c7 !important;
+    background: #ffffff !important;
+}
+
+.busy-inline-slot-wrap,
+.busy-inline-time-wrap {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.busy-inline-note {
+    height: 34px !important;
+    padding: 0 11px !important;
+    border-radius: 7px !important;
+    border: 1px solid #cbd5e1 !important;
+    font-size: 12.5px !important;
+    color: #0f172a !important;
+    background: #ffffff !important;
+    flex: 1 1 150px !important;
+    min-width: 140px !important;
+    max-width: none !important;
+    outline: none !important;
+    transition: all 0.15s ease !important;
+}
+
+.busy-inline-note:focus {
+    border-color: #0284c7 !important;
+    box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.12) !important;
+}
+
+.btn-save-busy-inline {
+    height: 34px !important;
+    padding: 0 14px !important;
+    background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%) !important;
+    color: #ffffff !important;
+    border: none !important;
+    border-radius: 7px !important;
+    font-weight: 700 !important;
+    font-size: 12.5px !important;
+    cursor: pointer !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+    white-space: nowrap !important;
+    box-shadow: 0 2px 6px rgba(2, 132, 199, 0.22) !important;
+    transition: all 0.15s ease !important;
+}
+
+.btn-save-busy-inline:hover {
+    transform: translateY(-1px) !important;
+    box-shadow: 0 4px 10px rgba(2, 132, 199, 0.32) !important;
+}
+
+/* 5. Thân Lịch & Bảng Lưới Full-Height 100% Khung Hình */
+.nurse-calendar-body-wrap,
+#nurseTimetableWeekContainer {
+    flex: 1 1 0% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    width: 100% !important;
+}
+
+#nurseTimetableWeekContainer[style*="display: none"] {
+    display: none !important;
+}
+
+.nurse-day-body-wrap,
+#nurseDayDetailViewContainer {
+    flex: 1 1 0% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    width: 100% !important;
+}
+
+#nurseDayDetailViewContainer[style*="display: none"] {
+    display: none !important;
+}
+
+.nurse-calendar-body-wrap > .table-responsive {
+    flex: 1 1 0% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+.nurse-fullscreen-table {
+    width: 100% !important;
+    height: 100% !important;
+    flex: 1 1 0% !important;
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+    border-spacing: 0 !important;
+    margin: 0 !important;
+    border: none !important;
+}
+
+.nurse-fullscreen-table thead {
+    height: 44px !important;
+}
+
+.nurse-fullscreen-table thead tr {
+    height: 44px !important;
+    background: #f8fafc !important;
+}
+
+.nurse-fullscreen-table thead th {
+    height: 44px !important;
+    padding: 4px 6px !important;
+    text-align: center !important;
+    vertical-align: middle !important;
+    border-bottom: 1.5px solid #cbd5e1 !important;
+    border-right: 1px solid #cbd5e1 !important;
+    background: #f8fafc !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    color: #1e293b !important;
+    box-sizing: border-box !important;
+}
+
+.nurse-fullscreen-table thead th:last-child,
+.nurse-fullscreen-table tbody td:last-child {
+    border-right: none !important;
+}
+
+.nurse-fullscreen-table thead th.is-today-col {
+    background: #eff6ff !important;
+}
+
+.th-day-name {
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    color: #0f172a !important;
+    line-height: 1.2 !important;
+}
+
+.is-today-col .th-day-name {
+    color: #0284c7 !important;
+}
+
+.th-day-date {
+    font-size: 10.5px !important;
+    font-weight: 700 !important;
+    color: #64748b !important;
+    margin-top: 2px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    gap: 4px !important;
+}
+
+.is-today-col .th-day-date {
+    color: #2563eb !important;
+}
+
+.th-today-pill {
+    display: inline-block;
+    padding: 1px 5px;
+    border-radius: 4px;
+    background: #0284c7;
+    color: #ffffff;
+    font-size: 8.5px;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+/* 4 Hàng Ca Sáng - Chiều - Tối - Khuya chia đều chính xác 25% chiều cao */
+.nurse-fullscreen-table tbody {
+    height: calc(100% - 44px) !important;
+}
+
+.nurse-fullscreen-table tbody tr {
+    height: 25% !important;
+}
+
+.nurse-fullscreen-table tbody tr:last-child td {
+    border-bottom: none !important;
+}
+
+.nurse-fullscreen-table th.col-shift,
+.nurse-fullscreen-table td.col-shift {
+    width: 106px !important;
+    min-width: 106px !important;
+    max-width: 106px !important;
+    background: #f8fafc !important;
+    text-align: center !important;
+    vertical-align: middle !important;
+    border-right: 1.5px solid #cbd5e1 !important;
+    border-bottom: 1px solid #cbd5e1 !important;
+    padding: 6px 4px !important;
+}
+
+.shift-col-title {
+    font-size: 12.5px !important;
+    font-weight: 800 !important;
+    color: #0f172a !important;
+}
+
+.shift-col-sub {
+    font-size: 10px !important;
+    font-weight: 600 !important;
+    color: #64748b !important;
+    margin-top: 3px !important;
+}
+
+.nurse-fullscreen-table th.col-day,
+.nurse-fullscreen-table td.col-day {
+    width: calc((100% - 106px) / 7) !important;
+    position: relative !important;
+    padding: 0 !important;
+    border-right: 1px solid #cbd5e1 !important;
+    border-bottom: 1px solid #cbd5e1 !important;
+    background: #ffffff !important;
+}
+
+/* 6. Kiểu Liền Mạch Tràn Ô (Full-Cell 100% Chiều Cao & Chiều Rộng) */
+.cell-full-wrap {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow-y: auto !important;
+    overflow-x: hidden !important;
+    box-sizing: border-box !important;
+}
+
+/* Ô Rảnh (Free Slot) tràn 100% ô */
+.full-grid-slot {
+    flex: 1 1 0% !important;
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    border: none !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    box-sizing: border-box !important;
+    cursor: pointer !important;
+    transition: background 0.15s ease, color 0.15s ease !important;
+}
+
+.full-grid-slot.free {
+    background: #f0fdf4 !important;
+    color: #15803d !important;
+    font-size: 12.5px !important;
+    font-weight: 700 !important;
+    flex-direction: column !important;
+    gap: 2px !important;
+}
+
+.is-today-col .full-grid-slot.free {
+    background: #ecfdf5 !important;
+}
+
+.full-grid-slot.free i {
+    font-size: 11px !important;
+    color: #16a34a !important;
+}
+
+.full-grid-slot.free:hover {
+    background: #dcfce7 !important;
+    color: #166534 !important;
+}
+
+/* Ô Bận trong Bảng Đăng Ký Lịch Bận Tuần (Tràn 100% ô) */
+.full-grid-slot.busy-shift {
+    background: linear-gradient(135deg, #fef2f2 0%, #fee2e2 100%) !important;
+    color: #b91c1c !important;
+    border-left: 4px solid #ef4444 !important;
+    padding: 8px 12px !important;
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+}
+
+.full-grid-slot.busy-shift:hover {
+    background: #fee2e2 !important;
+}
+
+.full-grid-slot.busy-time {
+    background: linear-gradient(135deg, #fffbeb 0%, #fef3c7 100%) !important;
+    color: #b45309 !important;
+    border-left: 4px solid #f59e0b !important;
+    padding: 8px 12px !important;
+    flex-direction: row !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+}
+
+.full-grid-slot.busy-time:hover {
+    background: #fef3c7 !important;
+}
+
+.full-grid-slot + .full-grid-slot {
+    border-top: 1px solid rgba(148, 163, 184, 0.35) !important;
+}
+
+.busy-slot-content {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+    flex: 1;
+}
+
+.busy-slot-label {
+    font-size: 12px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+}
+
+.busy-slot-subnote {
+    font-size: 10.5px;
+    font-weight: 600;
+    opacity: 0.85;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+}
+
+.busy-slot-remove-btn {
+    background: rgba(15, 23, 42, 0.08);
+    border: none;
+    border-radius: 50%;
+    width: 22px;
+    height: 22px;
+    color: inherit;
+    font-size: 11px;
+    font-weight: 900;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: all 0.15s ease;
+}
+
+.busy-slot-remove-btn:hover {
+    background: rgba(220, 38, 38, 0.2);
+    transform: scale(1.08);
+}
+
+/* Ô Ca Trực Bệnh Nhân trong Thời Khóa Biểu Tuần (Tràn 100% chiều cao & chiều rộng ô) */
+.nurse-appt-card-compact {
+    flex: 1 1 0% !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    border: none !important;
+    border-left: 4px solid #0284c7 !important;
+    background: linear-gradient(135deg, #eff6ff 0%, #e0f2fe 100%) !important;
+    padding: 8px 10px !important;
+    cursor: pointer !important;
+    text-align: left !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    box-sizing: border-box !important;
+    transition: all 0.15s ease !important;
+}
+
+.nurse-appt-card-compact:hover {
+    background: linear-gradient(135deg, #dbeafe 0%, #bae6fd 100%) !important;
+    border-left-color: #0369a1 !important;
+}
+
+.nurse-appt-card-compact + .nurse-appt-card-compact,
+.nurse-appt-card-compact + .nurse-busy-card-compact,
+.nurse-busy-card-compact + .nurse-appt-card-compact,
+.nurse-busy-card-compact + .nurse-busy-card-compact {
+    border-top: 1px solid #cbd5e1 !important;
+}
+
+.n-card-row-1 {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 4px !important;
+}
+
+.n-card-time {
+    font-size: 11px !important;
+    font-weight: 800 !important;
+    color: #0369a1 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 4px !important;
+    white-space: nowrap !important;
+}
+
+.n-card-badge {
+    font-size: 9.5px !important;
+    font-weight: 800 !important;
+    padding: 2px 6px !important;
+    border-radius: 5px !important;
+    white-space: nowrap !important;
+}
+
+.n-card-main-body {
+    display: flex !important;
+    flex-direction: column !important;
+    gap: 2px !important;
+    margin: 2px 0 !important;
+}
+
+.n-card-name {
+    font-size: 12.5px !important;
+    font-weight: 800 !important;
+    color: #0f172a !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+}
+
+.n-card-sub {
+    font-size: 10.5px !important;
+    font-weight: 600 !important;
+    color: #0369a1 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+}
+
+.n-card-change-alert {
+    background: #fffbeb;
+    border: 1px solid #f59e0b;
+    border-radius: 5px;
+    padding: 2px 6px;
+    font-size: 9.5px;
+    color: #92400e;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.n-card-loc {
+    font-size: 10px !important;
+    color: #475569 !important;
+    padding-top: 4px !important;
+    border-top: 1px dashed rgba(2, 132, 199, 0.25) !important;
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 4px !important;
+}
+
+.n-card-loc .loc-addr {
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    flex: 1 !important;
+}
+
+.n-card-loc .loc-addr i {
+    color: #ef4444 !important;
+    margin-right: 3px !important;
+}
+
+.n-card-loc .loc-link {
+    color: #0284c7 !important;
+    font-weight: 800 !important;
+    font-size: 9.5px !important;
+    white-space: nowrap !important;
+}
+
+/* Ô Giờ Nghỉ / Bận trong Thời Khóa Biểu Tuần (Tràn 100% chiều cao & chiều rộng ô) */
+.nurse-busy-card-compact {
+    flex: 1 1 0% !important;
+    width: 100% !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    border-radius: 0 !important;
+    border: none !important;
+    border-left: 4px solid #f97316 !important;
+    background: linear-gradient(135deg, #fff7ed 0%, #ffedd5 100%) !important;
+    padding: 10px 12px !important;
+    text-align: left !important;
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: center !important;
+    gap: 4px !important;
+    box-sizing: border-box !important;
+    transition: all 0.15s ease !important;
+}
+
+.nurse-busy-card-compact:hover {
+    background: #ffedd5 !important;
+}
+
+.busy-card-top {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    gap: 6px !important;
+}
+
+.busy-card-time {
+    font-size: 11.5px !important;
+    font-weight: 800 !important;
+    color: #c2410c !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    gap: 5px !important;
+}
+
+.busy-card-del {
+    background: rgba(234, 88, 12, 0.15) !important;
+    border: none !important;
+    border-radius: 50% !important;
+    width: 20px !important;
+    height: 20px !important;
+    color: #c2410c !important;
+    font-weight: 900 !important;
+    font-size: 10px !important;
+    cursor: pointer !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+    transition: all 0.15s ease !important;
+}
+
+.busy-card-del:hover {
+    background: rgba(220, 38, 38, 0.25) !important;
+    color: #991b1b !important;
+    transform: scale(1.08) !important;
+}
+
+.busy-card-note {
+    font-size: 11px !important;
+    font-weight: 600 !important;
+    color: #9a3412 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+}
+
+/* THẺ ĐÁNH GIÁ CỦA USER CHO CA TRỰC ĐANG THỰC HIỆN */
+.user-review-card-box {
+    background: #f8fafc;
+    border: 1.5px solid #e2e8f0;
+    border-radius: 12px;
+    padding: 14px 18px;
+    margin-top: 14px;
+}
+
+.user-review-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+}
+
+.user-review-rating-stars {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: #fef3c7;
+    color: #b45309;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-weight: 800;
+    font-size: 12px;
+    border: 1px solid #fde68a;
+}
+
+.user-review-quote {
+    font-size: 13px;
+    color: #1e293b;
+    font-style: italic;
+    background: #fff;
+    padding: 10px 14px;
+    border-radius: 8px;
+    border: 1px dashed #cbd5e1;
+    line-height: 1.5;
+}
+
+.user-review-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 8px;
+    font-size: 11.5px;
+    color: #64748b;
 }

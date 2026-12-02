@@ -15,15 +15,16 @@
    - widgets.css        : Floating dock (Zalo, SOS, AI), BBAI chatbot window, Toast notifications
 ========================================================= */
 
-@import url('base.css');
-@import url('header-nav.css');
-@import url('home.css');
-@import url('booking.css');
-@import url('service-detail.css');
-@import url('store.css');
-@import url('profile.css');
-@import url('news.css');
-@import url('recruitment.css');
-@import url('account.css');
-@import url('modals.css');
-@import url('widgets.css');
+@import url('base.css?v=107');
+@import url('header-nav.css?v=561');
+@import url('home.css?v=107');
+@import url('booking.css?v=650');
+@import url('service-detail.css?v=107');
+@import url('store.css?v=312');
+@import url('profile.css?v=107');
+@import url('news.css?v=107');
+@import url('recruitment.css?v=107');
+@import url('account.css?v=107');
+@import url('modals.css?v=107');
+@import url('widgets.css?v=107');
+

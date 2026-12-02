@@ -2,588 +2,1369 @@
    10. HỆ THỐNG MODAL & POPUP OVERLAY TOÀN CỤC
 ========================================================= */
 
-/* MODAL */
-.modal{display:none;position:fixed;inset:0;background:rgba(15,23,42,.75);backdrop-filter:blur(5px);z-index:2000;align-items:center;justify-content:center;padding:20px}
-.modal.open{display:flex}
-.modal-card{background:#fff;border-radius:24px;width:100%;max-width:580px;padding:32px;box-shadow:0 25px 50px -12px rgba(0,0,0,.25);max-height:90vh;overflow-y:auto}
-.modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
-.close-btn{border:none;background:#f1f5f9;width:36px;height:36px;border-radius:50%;font-size:18px;cursor:pointer;color:var(--text-muted)}
-.close-btn:hover{background:#e2e8f0;color:var(--danger-red)}
-.auth-tab-box{display:flex;border-bottom:2px solid #e2e8f0;margin-bottom:24px}
-.auth-tab{flex:1;padding:12px;text-align:center;font-weight:800;color:var(--text-muted);cursor:pointer}
-.auth-tab.active{color:var(--primary-blue);border-bottom:3px solid var(--primary-blue)}
-.form-group{margin-bottom:18px}
+/* MODAL */
+.modal{display:none;position:fixed;inset:0;background:rgba(15,23,42,.75);backdrop-filter:blur(5px);z-index:2000;align-items:center;justify-content:center;padding:20px}
+.modal.open{display:flex}
+.modal-card{background:#fff;border-radius:24px;width:100%;max-width:580px;padding:32px;box-shadow:0 25px 50px -12px rgba(0,0,0,.25);max-height:90vh;overflow-y:auto}
+.modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.close-btn{border:none;background:#f1f5f9;width:36px;height:36px;border-radius:50%;font-size:18px;cursor:pointer;color:var(--text-muted)}
+.close-btn:hover{background:#e2e8f0;color:var(--danger-red)}
+.auth-tab-box{display:flex;border-bottom:2px solid #e2e8f0;margin-bottom:24px}
+.auth-tab{flex:1;padding:12px;text-align:center;font-weight:800;color:var(--text-muted);cursor:pointer}
+.auth-tab.active{color:var(--primary-blue);border-bottom:3px solid var(--primary-blue)}
+.form-group{margin-bottom:18px}
+
+/* =========================================================
+   MODAL ĐẶT XE CẤP CỨU KHẨN CẤP
+========================================================= */
+.emergency-modal-card {
+  max-width: 540px !important;
+  border-radius: 20px !important;
+  overflow: hidden;
+}
+.emergency-header {
+  background: linear-gradient(135deg, #dc2626, #b91c1c);
+  padding: 18px 24px;
+  color: #fff;
+}
+.em-icon-pulse {
+  width: 44px;
+  height: 44px;
+  background: rgba(255,255,255,0.2);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  color: #fff;
+  animation: pulseEmergency 2s infinite;
+}
+.emergency-body {
+  padding: 22px 24px;
+}
+.emergency-hotline-box {
+  background: #fef2f2;
+  border: 1.5px solid #fca5a5;
+  border-radius: 14px;
+  padding: 12px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.btn-call-emergency {
+  background: #dc2626;
+  color: #fff;
+  padding: 10px 18px;
+  border-radius: 10px;
+  font-weight: 900;
+  font-size: 13px;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.4);
+  transition: all 0.2s;
+}
+.btn-call-emergency:hover {
+  background: #b91c1c;
+  transform: scale(1.02);
+}
+.em-condition-tags {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 6px;
+}
+.em-tag-opt {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #334155;
+  cursor: pointer;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  padding: 6px 10px;
+  border-radius: 8px;
+}
+
+
+/* =========================================================
+   NURSE RADAR WAITING ANIMATION & MULTI-DAY SCHEDULE
+========================================================= */
+.nurse-radar-wrap {
+  position: relative;
+  width: 90px;
+  height: 90px;
+  margin: 0 auto 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.nurse-radar-circle {
+  width: 74px;
+  height: 74px;
+  border-radius: 50%;
+  border: 3px solid #fff;
+  overflow: hidden;
+  position: relative;
+  z-index: 2;
+  box-shadow: 0 8px 20px rgba(0,0,0,0.25);
+  background: #fff;
+}
+.nurse-radar-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.radar-wave {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 2px solid rgba(255,255,255,0.7);
+  animation: radarPulse 2s infinite cubic-bezier(0.215, 0.61, 0.355, 1);
+  z-index: 1;
+}
+.radar-wave.wave1 { width: 90px; height: 90px; }
+.radar-wave.wave2 { width: 120px; height: 120px; animation-delay: 0.8s; }
+@keyframes radarPulse {
+  0% { transform: translate(-50%, -50%) scale(0.6); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(1.6); opacity: 0; }
+}
+
+/* MULTI-DAY SCHEDULE ACCORDION & CARDS */
+.appt-schedule-box {
+  margin-top: 10px;
+  padding: 10px 12px;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+}
+.appt-sched-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--primary-dark);
+  margin-bottom: 6px;
+}
+.sched-days-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sched-day-item {
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12.5px;
+}
+.sched-day-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  color: #1e293b;
+}
+.sched-day-vitals {
+  background: #f0fdf4;
+  border: 1px solid #86efac;
+  border-radius: 6px;
+  padding: 4px 10px;
+  font-size: 11.5px;
+  color: #166534;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+.sched-day-novitals {
+  font-size: 11.5px;
+  color: #94a3b8;
+  font-style: italic;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.btn-quick-record-vitals {
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  border: 1px solid #38bdf8;
+  background: #e0f2fe;
+  color: #0284c7;
+  cursor: pointer;
+  transition: all .15s;
+}
+.btn-quick-record-vitals:hover {
+  background: #0284c7;
+  color: #fff;
+}
+
+
+/* =========================================================
+   MODAL CHỈ SỐ SINH HIỆU BỆNH NHÂN (POPUP CHI TIẾT)
+========================================================= */
+.modal-dialog-vitals {
+  max-width: 580px;
+  width: 95%;
+  background: #ffffff;
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.25);
+  animation: modalSlideIn .25s ease-out;
+}
+.vitals-modal-header {
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
+  color: #ffffff;
+  padding: 18px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.vitals-modal-header-left {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.vitals-modal-icon-box {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+}
+.vitals-modal-title {
+  font-size: 18px;
+  font-weight: 900;
+  margin: 0;
+  color: #ffffff;
+}
+.vitals-modal-subtitle {
+  font-size: 12.5px;
+  color: #bae6fd;
+  display: block;
+  margin-top: 2px;
+  font-weight: 600;
+}
+.vitals-modal-close {
+  background: none;
+  border: none;
+  font-size: 26px;
+  cursor: pointer;
+  color: rgba(255, 255, 255, 0.8);
+  line-height: 1;
+  transition: color .2s;
+}
+.vitals-modal-close:hover {
+  color: #ffffff;
+}
+.vitals-modal-body {
+  padding: 22px 24px;
+  max-height: 70vh;
+  overflow-y: auto;
+}
+.vmd-meta-bar {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-size: 13px;
+  color: #475569;
+  margin-bottom: 18px;
+}
+.vmd-meta-bar strong {
+  color: #0f172a;
+}
+.vmd-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin-bottom: 18px;
+}
+@media (max-width: 575px) {
+  .vmd-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.vmd-card {
+  background: #ffffff;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 14px 12px;
+  display: flex;
+  flex-direction: column;
+  transition: transform .2s;
+}
+.vmd-card.blood-pressure {
+  border-color: #bae6fd;
+  background: #f0f9ff;
+}
+.vmd-card.heart-rate {
+  border-color: #fecdd3;
+  background: #fff1f2;
+}
+.vmd-card.spo2 {
+  border-color: #bbf7d0;
+  background: #f0fdf4;
+}
+.vmd-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.vmd-card-label {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #475569;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+}
+.vmd-card-badge {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 6px;
+}
+.vmd-card-badge.normal {
+  background: #dcfce7;
+  color: #15803d;
+}
+.vmd-card-badge.warning {
+  background: #fef3c7;
+  color: #b45309;
+}
+.vmd-card-num {
+  font-size: 20px;
+  font-weight: 900;
+  margin: 4px 0 2px;
+  line-height: 1.2;
+}
+.vmd-card-sub {
+  font-size: 10.5px;
+  color: #64748b;
+  font-weight: 600;
+  margin-top: 2px;
+}
+.vmd-summary-note {
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-size: 13px;
+  color: #334155;
+  line-height: 1.5;
+}
+.vmd-summary-note h5 {
+  margin: 0 0 4px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #0f172a;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.vmd-empty-box {
+  text-align: center;
+  padding: 30px 16px;
+  background: #f8fafc;
+  border-radius: 14px;
+  border: 1.5px dashed #cbd5e1;
+}
+.vmd-empty-icon {
+  font-size: 44px;
+  color: #94a3b8;
+  margin-bottom: 10px;
+}
+.vitals-modal-footer {
+  padding: 14px 24px;
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
 
 /* =========================================================
-   MODAL ĐẶT XE CẤP CỨU KHẨN CẤP
+   ENLARGED POPUP CHỜ ĐIỀU DƯỠNG (PHÓNG TO, CENTERED, CÓ NÚT VỀ TRANG CHỦ & HỦY ĐẶT CA)
 ========================================================= */
-.emergency-modal-card {
-  max-width: 540px !important;
+.nurse-waiting-modal-lg {
+  position: fixed !important;
+  inset: 0 !important;
+  z-index: 9999999 !important;
+  display: none;
+  align-items: center !important;
+  justify-content: center !important;
+  background: rgba(15, 23, 42, 0.72) !important;
+  backdrop-filter: blur(6px) !important;
+  padding: 20px !important;
+  animation: fadeInNurseModal 0.22s ease-out !important;
+}
+.nurse-waiting-modal-lg.active {
+  display: flex !important;
+}
+@keyframes fadeInNurseModal {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.nurse-waiting-card-lg {
+  background: #ffffff !important;
+  border-radius: 26px !important;
+  overflow: hidden !important;
+  width: 100% !important;
+  max-width: 580px !important;
+  box-shadow: 0 25px 60px -15px rgba(2, 132, 199, 0.55), 0 0 0 1.5px rgba(2, 132, 199, 0.2) !important;
+  text-align: center !important;
+  animation: scaleUpNurseModal 0.28s cubic-bezier(0.16, 1, 0.3, 1) !important;
+}
+@keyframes scaleUpNurseModal {
+  from { opacity: 0; transform: scale(0.92); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+.nurse-waiting-header-lg {
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%) !important;
+  padding: 18px 24px 22px !important;
+  color: #ffffff !important;
+  position: relative !important;
+}
+
+.waiting-top-actions {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  margin-bottom: 8px !important;
+}
+
+/* NÚT QUAY LẠI TRANG CHỦ Ở GÓC TRÁI TRÊN CÙNG */
+.btn-back-to-home-lg {
+  background: rgba(255, 255, 255, 0.18) !important;
+  border: 1px solid rgba(255, 255, 255, 0.35) !important;
+  color: #ffffff !important;
+  padding: 7px 16px !important;
   border-radius: 20px !important;
-  overflow: hidden;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  cursor: pointer !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  transition: all 0.2s ease !important;
 }
-.emergency-header {
-  background: linear-gradient(135deg, #dc2626, #b91c1c);
-  padding: 18px 24px;
-  color: #fff;
+.btn-back-to-home-lg:hover {
+  background: rgba(255, 255, 255, 0.3) !important;
+  transform: translateX(-2px) !important;
 }
-.em-icon-pulse {
-  width: 44px;
-  height: 44px;
-  background: rgba(255,255,255,0.2);
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 20px;
-  color: #fff;
-  animation: pulseEmergency 2s infinite;
+
+/* NÚT HỦY ĐẶT CA Ở GÓC PHẢI THAY THẾ DẤU X */
+.btn-cancel-waiting-lg {
+  background: rgba(239, 68, 68, 0.25) !important;
+  border: 1.5px solid #fca5a5 !important;
+  color: #ffffff !important;
+  padding: 7px 16px !important;
+  border-radius: 20px !important;
+  font-size: 13px !important;
+  font-weight: 800 !important;
+  cursor: pointer !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 7px !important;
+  transition: all 0.2s ease !important;
 }
-.emergency-body {
-  padding: 22px 24px;
+.btn-cancel-waiting-lg:hover {
+  background: #ef4444 !important;
+  border-color: #ef4444 !important;
+  transform: scale(1.04) !important;
 }
-.emergency-hotline-box {
-  background: #fef2f2;
-  border: 1.5px solid #fca5a5;
-  border-radius: 14px;
-  padding: 12px 18px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
+
+/* AVATAR TRÒN LỚN Ở GIỮA VỚI SÓNG RADAR */
+.nurse-radar-center-wrap {
+  position: relative !important;
+  width: 96px !important;
+  height: 96px !important;
+  margin: 6px auto 14px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
 }
-.btn-call-emergency {
-  background: #dc2626;
-  color: #fff;
-  padding: 10px 18px;
-  border-radius: 10px;
-  font-weight: 900;
-  font-size: 13px;
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  box-shadow: 0 4px 12px rgba(220, 38, 38, 0.4);
-  transition: all 0.2s;
+.nurse-radar-circle-lg {
+  width: 86px !important;
+  height: 86px !important;
+  border-radius: 50% !important;
+  border: 3.5px solid #ffffff !important;
+  overflow: hidden !important;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.25) !important;
+  position: relative !important;
+  z-index: 2 !important;
+  background: #ffffff !important;
 }
-.btn-call-emergency:hover {
-  background: #b91c1c;
-  transform: scale(1.02);
+.nurse-radar-img-lg {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
 }
-.em-condition-tags {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-top: 6px;
+.nurse-radar-center-wrap .radar-wave {
+  position: absolute !important;
+  width: 86px !important;
+  height: 86px !important;
+  border-radius: 50% !important;
+  border: 2px solid rgba(255, 255, 255, 0.7) !important;
+  animation: radarWaveLg 2.2s infinite cubic-bezier(0.25, 1, 0.5, 1) !important;
 }
-.em-tag-opt {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: #334155;
-  cursor: pointer;
-  background: #f8fafc;
-  border: 1px solid #cbd5e1;
-  padding: 6px 10px;
-  border-radius: 8px;
+.nurse-radar-center-wrap .wave2 {
+  animation-delay: 0.7s !important;
+}
+.nurse-radar-center-wrap .wave3 {
+  animation-delay: 1.4s !important;
+}
+@keyframes radarWaveLg {
+  0% { transform: scale(1); opacity: 0.85; }
+  100% { transform: scale(1.75); opacity: 0; }
+}
+
+.waiting-title-lg {
+  font-size: 20px !important;
+  font-weight: 900 !important;
+  color: #ffffff !important;
+  margin: 0 0 5px !important;
+  letter-spacing: 0.6px !important;
+}
+.waiting-sub-lg {
+  font-size: 13.5px !important;
+  color: #e0f2fe !important;
+  margin: 0 !important;
+  font-weight: 500 !important;
+}
+
+/* BODY TRẮNG */
+.nurse-waiting-body-lg {
+  padding: 24px 28px 28px !important;
+}
+
+.nurse-info-box-lg {
+  background: #f8fafc !important;
+  border: 1.5px solid #e2e8f0 !important;
+  border-radius: 16px !important;
+  padding: 16px 20px !important;
+  margin-bottom: 18px !important;
+  text-align: left !important;
+}
+.nib-header {
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  margin-bottom: 6px !important;
+}
+.nib-label {
+  font-size: 13px !important;
+  color: #64748b !important;
+  font-weight: 700 !important;
+}
+.nib-online-badge {
+  background: #dcfce7 !important;
+  color: #15803d !important;
+  font-size: 12px !important;
+  font-weight: 800 !important;
+  padding: 3px 10px !important;
+  border-radius: 12px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 5px !important;
+}
+.nib-nurse-name {
+  font-size: 18px !important;
+  font-weight: 900 !important;
+  color: #0f172a !important;
+  margin: 0 0 5px !important;
+}
+.nib-nurse-meta {
+  font-size: 13.5px !important;
+  color: #0284c7 !important;
+  font-weight: 700 !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+
+.nib-waiting-status {
+  display: flex !important;
+  align-items: center !important;
+  gap: 14px !important;
+  background: #f0f9ff !important;
+  border: 1px solid #bae6fd !important;
+  border-radius: 14px !important;
+  padding: 14px 18px !important;
+  margin-bottom: 20px !important;
+  text-align: left !important;
+}
+.spinner-pulse-ring {
+  font-size: 24px !important;
+  color: #0284c7 !important;
+  flex-shrink: 0 !important;
+}
+.nib-waiting-status-text .status-primary {
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+  color: #0f172a !important;
+  margin: 0 0 3px !important;
+}
+.nib-waiting-status-text .status-secondary {
+  font-size: 12px !important;
+  color: #64748b !important;
+  margin: 0 !important;
+}
+
+.nib-action-row {
+  display: flex !important;
+  gap: 12px !important;
+}
+.btn-sim-accept-lg {
+  flex: 1.4 !important;
+  background: #10b981 !important;
+  color: #ffffff !important;
+  border: none !important;
+  padding: 13px 18px !important;
+  border-radius: 12px !important;
+  font-size: 14px !important;
+  font-weight: 800 !important;
+  cursor: pointer !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  transition: all 0.2s ease !important;
+}
+.btn-sim-accept-lg:hover {
+  background: #059669 !important;
+  transform: translateY(-1px) !important;
+}
+.btn-sim-change-lg {
+  flex: 1 !important;
+  background: #f1f5f9 !important;
+  color: #475569 !important;
+  border: 1.5px solid #cbd5e1 !important;
+  padding: 13px 16px !important;
+  border-radius: 12px !important;
+  font-size: 13.5px !important;
+  font-weight: 800 !important;
+  cursor: pointer !important;
+  transition: all 0.2s ease !important;
+}
+.btn-sim-change-lg:hover {
+  background: #e2e8f0 !important;
+}
+
+/* KHUNG ĐÃ NHẬN CA */
+.nib-accepted-card {
+  text-align: center !important;
+  padding: 8px 4px !important;
+}
+.accepted-icon-circle {
+  width: 62px !important;
+  height: 62px !important;
+  border-radius: 50% !important;
+  background: #dcfce7 !important;
+  color: #16a34a !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  font-size: 32px !important;
+  margin: 0 auto 14px !important;
+}
+.accepted-heading {
+  font-size: 19px !important;
+  font-weight: 900 !important;
+  color: #166534 !important;
+  margin: 0 0 8px !important;
+}
+.accepted-msg {
+  font-size: 13.5px !important;
+  color: #475569 !important;
+  margin: 0 0 20px !important;
+  line-height: 1.5 !important;
+}
+.btn-proceed-pay-lg {
+  width: 100% !important;
+  padding: 14px 20px !important;
+  font-size: 14.5px !important;
+  font-weight: 900 !important;
+  border-radius: 12px !important;
+  background: #10b981 !important;
+  color: #ffffff !important;
+  border: none !important;
+  cursor: pointer !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35) !important;
+  transition: all 0.2s ease !important;
+}
+.btn-proceed-pay-lg:hover {
+  background: #059669 !important;
+  transform: translateY(-1px) !important;
 }
 
 
 /* =========================================================
-   NURSE RADAR WAITING ANIMATION & MULTI-DAY SCHEDULE
+   TAILWIND-STYLED APPOINTMENT CANCELLATION & 70% REFUND MODAL
 ========================================================= */
-.nurse-radar-wrap {
-  position: relative;
-  width: 90px;
-  height: 90px;
-  margin: 0 auto 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.nurse-radar-circle {
-  width: 74px;
-  height: 74px;
-  border-radius: 50%;
-  border: 3px solid #fff;
-  overflow: hidden;
-  position: relative;
-  z-index: 2;
-  box-shadow: 0 8px 20px rgba(0,0,0,0.25);
-  background: #fff;
-}
-.nurse-radar-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-.radar-wave {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  border: 2px solid rgba(255,255,255,0.7);
-  animation: radarPulse 2s infinite cubic-bezier(0.215, 0.61, 0.355, 1);
-  z-index: 1;
-}
-.radar-wave.wave1 { width: 90px; height: 90px; }
-.radar-wave.wave2 { width: 120px; height: 120px; animation-delay: 0.8s; }
-@keyframes radarPulse {
-  0% { transform: translate(-50%, -50%) scale(0.6); opacity: 1; }
-  100% { transform: translate(-50%, -50%) scale(1.6); opacity: 0; }
+@keyframes bbModalPop {
+  0% { opacity: 0; transform: scale(0.95) translateY(12px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
 }
 
-/* MULTI-DAY SCHEDULE ACCORDION & CARDS */
-.appt-schedule-box {
-  margin-top: 10px;
-  padding: 10px 12px;
-  background: #f8fafc;
-  border: 1px dashed #cbd5e1;
-  border-radius: 12px;
-}
-.appt-sched-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  font-size: 12px;
-  font-weight: 800;
-  color: var(--primary-dark);
-  margin-bottom: 6px;
-}
-.sched-days-list {
+.modal-dialog-cancel-appt {
+  max-width: 580px;
+  width: 94%;
+  background: #ffffff !important;
+  border-radius: 24px;
+  box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.45), 0 0 0 1px rgba(226, 232, 240, 0.9) !important;
+  overflow: hidden;
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-}
-.sched-day-item {
-  background: #fff;
-  border: 1px solid #e2e8f0;
-  border-radius: 8px;
-  padding: 8px 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px;
-  font-size: 12.5px;
-}
-.sched-day-left {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 700;
-  color: #1e293b;
-}
-.sched-day-vitals {
-  background: #f0fdf4;
-  border: 1px solid #86efac;
-  border-radius: 6px;
-  padding: 4px 10px;
-  font-size: 11.5px;
-  color: #166534;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 700;
-}
-.sched-day-novitals {
-  font-size: 11.5px;
-  color: #94a3b8;
-  font-style: italic;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.btn-quick-record-vitals {
-  padding: 2px 8px;
-  border-radius: 6px;
-  font-size: 11px;
-  font-weight: 800;
-  border: 1px solid #38bdf8;
-  background: #e0f2fe;
-  color: #0284c7;
-  cursor: pointer;
-  transition: all .15s;
-}
-.btn-quick-record-vitals:hover {
-  background: #0284c7;
-  color: #fff;
+  margin: auto;
+  animation: bbModalPop 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  color: #0f172a !important;
+  position: relative;
+  z-index: 100000;
 }
 
-
-/* =========================================================
-   MODAL CHỈ SỐ SINH HIỆU BỆNH NHÂN (POPUP CHI TIẾT)
-========================================================= */
-.modal-dialog-vitals {
-  max-width: 580px;
-  width: 95%;
-  background: #ffffff;
-  border-radius: 20px;
-  overflow: hidden;
-  box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.25);
-  animation: modalSlideIn .25s ease-out;
-}
-.vitals-modal-header {
-  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%);
-  color: #ffffff;
-  padding: 18px 24px;
+.cancel-appt-header {
+  background: linear-gradient(135deg, #fff1f2 0%, #fff7ed 50%, #ffffff 100%) !important;
+  padding: 20px 24px 16px;
+  border-bottom: 1.5px solid #fee2e2;
   display: flex;
   align-items: center;
   justify-content: space-between;
 }
-.vitals-modal-header-left {
+
+.cancel-appt-header-left {
   display: flex;
   align-items: center;
   gap: 14px;
 }
-.vitals-modal-icon-box {
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.2);
+
+.cancel-appt-icon-box {
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
+  color: #ffffff;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 22px;
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  font-size: 20px;
+  box-shadow: 0 10px 20px -5px rgba(225, 29, 72, 0.4);
+  flex-shrink: 0;
 }
-.vitals-modal-title {
+
+.cancel-appt-title {
   font-size: 18px;
-  font-weight: 900;
-  margin: 0;
-  color: #ffffff;
+  font-weight: 800;
+  color: #0f172a !important;
+  margin: 0 0 3px 0;
+  line-height: 1.2;
 }
-.vitals-modal-subtitle {
+
+.cancel-appt-sub {
   font-size: 12.5px;
-  color: #bae6fd;
-  display: block;
-  margin-top: 2px;
+  color: #64748b;
   font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
 }
-.vitals-modal-close {
-  background: none;
+
+.bb-cancel-code-badge {
+  background: #f1f5f9;
+  color: #0284c7;
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-weight: 800;
+  font-family: monospace;
+  border: 1px solid #cbd5e1;
+  font-size: 12px;
+}
+
+.cancel-appt-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #f1f5f9;
   border: none;
-  font-size: 26px;
+  color: #64748b;
+  font-size: 22px;
   cursor: pointer;
-  color: rgba(255, 255, 255, 0.8);
+  display: flex;
+  align-items: center;
+  justify-content: center;
   line-height: 1;
-  transition: color .2s;
+  transition: all 0.2s ease;
 }
-.vitals-modal-close:hover {
-  color: #ffffff;
+.cancel-appt-close:hover {
+  background: #fee2e2;
+  color: #dc2626;
+  transform: rotate(90deg);
 }
-.vitals-modal-body {
-  padding: 22px 24px;
-  max-height: 70vh;
+
+.cancel-appt-body {
+  padding: 20px 24px;
+  max-height: calc(85vh - 140px);
   overflow-y: auto;
-}
-.vmd-meta-bar {
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  border-radius: 12px;
-  padding: 10px 14px;
-  font-size: 13px;
-  color: #475569;
-  margin-bottom: 18px;
-}
-.vmd-meta-bar strong {
-  color: #0f172a;
-}
-.vmd-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-  margin-bottom: 18px;
-}
-@media (max-width: 575px) {
-  .vmd-grid {
-    grid-template-columns: 1fr;
-  }
-}
-.vmd-card {
-  background: #ffffff;
-  border: 1.5px solid #e2e8f0;
-  border-radius: 14px;
-  padding: 14px 12px;
   display: flex;
   flex-direction: column;
-  transition: transform .2s;
+  gap: 16px;
+  background: #ffffff !important;
 }
-.vmd-card.blood-pressure {
-  border-color: #bae6fd;
-  background: #f0f9ff;
+
+/* 1. Appointment Info Strip */
+.cancel-appt-info-box {
+  background: #f8fafc;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 14px 16px;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,0.02);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
-.vmd-card.heart-rate {
-  border-color: #fecdd3;
-  background: #fff1f2;
-}
-.vmd-card.spo2 {
-  border-color: #bbf7d0;
-  background: #f0fdf4;
-}
-.vmd-card-top {
+
+.cancel-appt-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 6px;
+  font-size: 13px;
+  color: #64748b;
 }
-.vmd-card-label {
+
+.cancel-appt-row strong {
+  color: #1e293b !important;
+  font-weight: 700;
+}
+
+.bb-pill-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 10px;
+  border-radius: 9999px;
   font-size: 11.5px;
   font-weight: 800;
-  color: #475569;
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
 }
-.vmd-card-badge {
-  font-size: 10.5px;
-  font-weight: 800;
-  padding: 2px 6px;
-  border-radius: 6px;
-}
-.vmd-card-badge.normal {
+.bb-pill-badge.paid {
   background: #dcfce7;
   color: #15803d;
+  border: 1px solid #86efac;
 }
-.vmd-card-badge.warning {
-  background: #fef3c7;
-  color: #b45309;
+.bb-pill-badge.cod {
+  background: #f1f5f9;
+  color: #475569;
+  border: 1px solid #cbd5e1;
 }
-.vmd-card-num {
-  font-size: 20px;
-  font-weight: 900;
-  margin: 4px 0 2px;
-  line-height: 1.2;
+
+/* 2. Refund 70% Policy Card */
+.bb-refund-policy-box {
+  background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%) !important;
+  border: 1.5px solid #a7f3d0;
+  border-radius: 18px;
+  padding: 16px 18px;
+  box-shadow: 0 10px 25px -5px rgba(16, 185, 129, 0.12);
 }
-.vmd-card-sub {
-  font-size: 10.5px;
-  color: #64748b;
-  font-weight: 600;
-  margin-top: 2px;
+
+.bb-refund-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
 }
-.vmd-summary-note {
-  background: #f8fafc;
-  border: 1px dashed #cbd5e1;
-  border-radius: 12px;
-  padding: 12px 14px;
+
+.bb-refund-title {
+  font-weight: 800;
+  font-size: 14px;
+  color: #065f46;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bb-refund-tag {
+  background: #d1fae5;
+  color: #047857;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 9999px;
+  border: 1px solid #6ee7b7;
+}
+
+.bb-refund-calc-row {
+  display: flex;
+  justify-content: space-between;
   font-size: 13px;
   color: #334155;
-  line-height: 1.5;
+  margin-bottom: 6px;
 }
-.vmd-summary-note h5 {
-  margin: 0 0 4px;
-  font-size: 13.5px;
-  font-weight: 800;
-  color: #0f172a;
+
+.bb-refund-amount-strip {
+  background: #ffffff;
+  border: 2px dashed #10b981;
+  border-radius: 14px;
+  padding: 12px 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 10px;
+  box-shadow: 0 4px 12px rgba(16, 185, 129, 0.08);
+}
+
+.bb-refund-val {
+  font-size: 22px;
+  font-weight: 900;
+  color: #059669;
+  letter-spacing: -0.5px;
+}
+
+.bb-refund-note {
+  font-size: 11.5px;
+  color: #059669;
+  margin: 8px 0 0;
+  line-height: 1.4;
   display: flex;
   align-items: center;
   gap: 6px;
 }
-.vmd-empty-box {
-  text-align: center;
-  padding: 30px 16px;
+
+/* 3. COD Free notice card */
+.bb-cod-notice-box {
   background: #f8fafc;
-  border-radius: 14px;
   border: 1.5px dashed #cbd5e1;
-}
-.vmd-empty-icon {
-  font-size: 44px;
-  color: #94a3b8;
-  margin-bottom: 10px;
-}
-.vitals-modal-footer {
-  padding: 14px 24px;
-  background: #f8fafc;
-  border-top: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 14px 16px;
+  color: #475569;
+  font-size: 13px;
+  line-height: 1.5;
   display: flex;
-  justify-content: flex-end;
+  align-items: flex-start;
   gap: 10px;
 }
 
-
-/* =========================================================
-   HỆ THỐNG MODAL / POPUP TOÀN CỤC CỐ ĐỊNH (FIXED OVERLAY ĐÈ LÊN MÀN HÌNH)
-========================================================= */
-.modal-backdrop,
-.modal {
-  position: fixed !important;
-  top: 0 !important;
-  left: 0 !important;
-  right: 0 !important;
-  bottom: 0 !important;
-  width: 100vw !important;
-  height: 100vh !important;
-  background: rgba(15, 23, 42, 0.68) !important;
-  backdrop-filter: blur(6px) !important;
-  -webkit-backdrop-filter: blur(6px) !important;
-  z-index: 999999 !important;
-  display: none !important;
-  align-items: center !important;
-  justify-content: center !important;
-  padding: 20px !important;
-  box-sizing: border-box !important;
-  overflow-y: auto !important;
-}
-
-.modal-backdrop.open,
-.modal.open,
-.modal-backdrop[style*="display: flex"],
-.modal[style*="display: flex"],
-.modal-backdrop[style*="display: block"],
-.modal[style*="display: block"] {
-  display: flex !important;
-}
-
-.modal-backdrop[style*="display: none"],
-.modal-backdrop[style*="display:none"],
-.modal[style*="display: none"],
-.modal[style*="display:none"] {
-  display: none !important;
-}
-
-.modal-dialog,
-.modal-content {
+/* 4. Refund Destination Box (Tabs + Form) */
+.bb-refund-dest-box {
   background: #ffffff;
-  border-radius: 20px;
-  box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.4);
-  max-height: 90vh;
-  display: flex;
-  flex-direction: column;
-  position: relative;
-  margin: auto;
-  z-index: 1000000;
-  animation: modalPopIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  border: 1.5px solid #e2e8f0;
+  border-radius: 18px;
+  padding: 16px 18px;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.03);
 }
 
-@keyframes modalPopIn {
-  from {
-    opacity: 0;
-    transform: translateY(-20px) scale(0.96);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-  }
-}
-
-
-/* =========================================================
-   MODAL HỦY CA TRỰC ĐIỀU DƯỠNG (POPUP XÁC NHẬN)
-========================================================= */
-.modal-dialog-cancel-appt {
-  max-width: 520px;
-  width: 95%;
-  background: #ffffff;
-  border-radius: 20px;
-  overflow: hidden;
-  box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.35);
-  animation: modalPopIn .25s ease-out;
-}
-.cancel-appt-header {
-  background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%);
-  color: #ffffff;
-  padding: 18px 24px;
+.bb-refund-dest-title {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #0f172a;
+  margin-bottom: 10px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: 8px;
 }
-.cancel-appt-header-left {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.cancel-appt-icon-box {
-  width: 44px;
-  height: 44px;
+
+.bb-refund-tab-group {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: #f1f5f9;
+  padding: 4px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.2);
+  margin-bottom: 14px;
+}
+
+.bb-refund-tab-btn {
+  border: none;
+  background: transparent;
+  padding: 8px 12px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #64748b;
+  cursor: pointer;
+  transition: all 0.2s ease;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 20px;
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.3);
+  gap: 6px;
 }
-.cancel-appt-title {
-  font-size: 18px;
-  font-weight: 900;
-  margin: 0;
-  color: #ffffff;
-}
-.cancel-appt-sub {
-  font-size: 12.5px;
-  color: #fee2e2;
-  margin-top: 2px;
-  display: block;
-}
-.cancel-appt-close {
-  background: none;
-  border: none;
-  font-size: 26px;
-  cursor: pointer;
-  color: rgba(255, 255, 255, 0.85);
-  line-height: 1;
-}
-.cancel-appt-body {
-  padding: 22px 24px;
-  overflow-y: auto;
-}
-.cancel-appt-info-box {
-  background: #fef2f2;
-  border: 1.5px solid #fecaca;
-  border-radius: 12px;
-  padding: 14px;
-  margin-bottom: 16px;
-}
-.cancel-appt-row {
-  display: flex;
-  justify-content: space-between;
-  font-size: 13px;
-  color: #374151;
-  margin-bottom: 6px;
-}
-.cancel-appt-row:last-child {
-  margin-bottom: 0;
-}
-.cancel-appt-row strong {
-  color: #0f172a;
-}
-.cancel-reason-label {
-  font-size: 13.5px;
+
+.bb-refund-tab-btn.active {
+  background: #ffffff !important;
+  color: #4f46e5 !important;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08) !important;
   font-weight: 800;
-  color: #1e293b;
-  margin-bottom: 8px;
+}
+
+.bb-input-label {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #334155;
+  margin-bottom: 4px;
   display: block;
 }
-.cancel-reason-select {
+
+.bb-input-custom {
   width: 100%;
   padding: 10px 14px;
-  border-radius: 10px;
   border: 1.5px solid #cbd5e1;
+  border-radius: 12px;
   font-size: 13.5px;
-  font-weight: 600;
+  color: #0f172a !important;
   outline: none;
-  margin-bottom: 14px;
-  background: #fff;
+  transition: all 0.2s ease;
+  background: #ffffff !important;
+  font-family: inherit;
+  box-sizing: border-box;
 }
-.cancel-appt-warning {
-  font-size: 12px;
-  color: #dc2626;
-  background: #fff1f2;
-  border-left: 3px solid #ef4444;
-  padding: 8px 12px;
-  border-radius: 6px;
-  line-height: 1.45;
+.bb-input-custom:focus {
+  border-color: #6366f1;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15);
 }
-.cancel-appt-footer {
-  padding: 14px 24px;
+
+.bb-qr-dropzone {
+  border: 2px dashed #c7d2fe;
+  border-radius: 16px;
+  padding: 18px 14px;
+  text-align: center;
+  cursor: pointer;
+  background: #fdfcff;
+  transition: all 0.2s ease;
+}
+.bb-qr-dropzone:hover {
+  border-color: #6366f1;
+  background: #f5f3ff;
+}
+
+.bb-qr-preview-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
   background: #f8fafc;
-  border-top: 1px solid #e2e8f0;
+  border: 1.5px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 14px;
+}
+
+.bb-qr-preview-card img {
+  max-width: 170px;
+  max-height: 170px;
+  border-radius: 12px;
+  border: 2px solid #6366f1;
+  box-shadow: 0 10px 25px -5px rgba(99, 102, 241, 0.2);
+  object-fit: contain;
+  background: #ffffff;
+}
+
+/* 5. Cancellation Reason & Details */
+.bb-reason-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bb-textarea-custom {
+  width: 100%;
+  padding: 10px 14px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 12px;
+  font-size: 13px;
+  color: #0f172a !important;
+  outline: none;
+  resize: vertical;
+  min-height: 54px;
+  font-family: inherit;
+  transition: all 0.2s ease;
+  background: #ffffff !important;
+  box-sizing: border-box;
+}
+.bb-textarea-custom:focus {
+  border-color: #f43f5e;
+  box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.15);
+}
+
+/* Modal Footer */
+.cancel-appt-footer {
+  padding: 16px 24px 20px;
+  background: #f8fafc !important;
+  border-top: 1.5px solid #e2e8f0;
   display: flex;
   justify-content: flex-end;
+  gap: 12px;
+  align-items: center;
+}
+
+.btn-cancel-keep {
+  background: #ffffff !important;
+  border: 1.5px solid #cbd5e1 !important;
+  color: #475569 !important;
+  font-weight: 700 !important;
+  padding: 10px 18px !important;
+  border-radius: 12px !important;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  box-shadow: 0 2px 4px rgba(0,0,0,0.04);
+  font-size: 13.5px;
+}
+.btn-cancel-keep:hover {
+  background: #f1f5f9 !important;
+  color: #1e293b !important;
+}
+
+.btn-cancel-confirm {
+  background: linear-gradient(135deg, #ef4444 0%, #e11d48 100%) !important;
+  color: #ffffff !important;
+  font-weight: 800 !important;
+  padding: 11px 22px !important;
+  border-radius: 12px !important;
+  border: none !important;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  box-shadow: 0 10px 20px -5px rgba(225, 29, 72, 0.4) !important;
+}
+.btn-cancel-confirm:hover {
+  background: linear-gradient(135deg, #dc2626 0%, #be123c 100%) !important;
+  transform: translateY(-1px);
+  box-shadow: 0 14px 24px -5px rgba(225, 29, 72, 0.5) !important;
+}
+
+
+/* =========================================================
+   COMPACT MODAL CANCELLATION STYLES (NO VERTICAL SCROLLBAR)
+========================================================= */
+.modal-dialog-cancel-appt.compact {
+  max-width: 530px !important;
+  width: 95% !important;
+  background: #ffffff !important;
+  border-radius: 20px !important;
+  box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.4), 0 0 0 1px rgba(226, 232, 240, 0.9) !important;
+  overflow: hidden !important;
+  max-height: 92vh !important;
+  margin: auto !important;
+}
+
+.cancel-appt-header-compact {
+  background: linear-gradient(135deg, #fff1f2 0%, #fff7ed 60%, #ffffff 100%) !important;
+  padding: 14px 18px 12px !important;
+  border-bottom: 1px solid #fee2e2 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+}
+
+.cancel-appt-icon-sm {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  background: linear-gradient(135deg, #f43f5e, #e11d48);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  box-shadow: 0 6px 14px -3px rgba(225, 29, 72, 0.4);
+  flex-shrink: 0;
+}
+
+.cancel-appt-close-sm {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  border: none;
+  color: #64748b;
+  font-size: 20px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.cancel-appt-close-sm:hover {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.cancel-appt-body-compact {
+  padding: 14px 18px !important;
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 10px !important;
+  background: #ffffff !important;
+}
+
+.bb-compact-shift-strip {
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 10px;
 }
-
+
+.bb-compact-refund-box {
+  background: linear-gradient(135deg, #f0fdf4 0%, #ecfdf5 100%) !important;
+  border: 1.5px solid #a7f3d0 !important;
+  border-radius: 14px !important;
+  padding: 10px 14px !important;
+  display: flex !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  box-shadow: 0 4px 14px rgba(16, 185, 129, 0.08) !important;
+}
+
+.bb-crb-title {
+  font-weight: 800;
+  font-size: 13px;
+  color: #065f46;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bb-crb-sub {
+  font-size: 11.5px;
+  color: #059669;
+  margin-top: 2px;
+}
+
+.bb-crb-amount {
+  font-size: 24px !important;
+  font-weight: 900 !important;
+  color: #059669 !important;
+  letter-spacing: -0.5px !important;
+}
+
+.bb-compact-cod-box {
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 12px;
+  padding: 10px 12px;
+  font-size: 12px;
+  color: #475569;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bb-compact-dest-box {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+
+.bb-input-custom-sm {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1.5px solid #cbd5e1;
+  border-radius: 9px;
+  font-size: 12.5px;
+  color: #0f172a;
+  outline: none;
+  background: #ffffff;
+  box-sizing: border-box;
+  font-family: inherit;
+}
+.bb-input-custom-sm:focus {
+  border-color: #6366f1;
+  box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.15);
+}
+
+.bb-qr-dropzone-compact {
+  border: 1.5px dashed #c7d2fe;
+  border-radius: 10px;
+  padding: 10px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #4f46e5;
+  cursor: pointer;
+  background: #faf5ff;
+}
+.bb-qr-dropzone-compact:hover {
+  background: #f5f3ff;
+  border-color: #6366f1;
+}
+
+.bb-qr-preview-compact {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: center;
+  padding: 4px;
+}
+
+.cancel-appt-footer-compact {
+  padding: 10px 18px 14px !important;
+  background: #f8fafc !important;
+  border-top: 1px solid #e2e8f0 !important;
+  display: flex !important;
+  justify-content: flex-end !important;
+  gap: 10px !important;
+  align-items: center !important;
+}
+
+.btn-cancel-keep-sm {
+  background: #ffffff !important;
+  border: 1.5px solid #cbd5e1 !important;
+  color: #475569 !important;
+  font-weight: 700 !important;
+  padding: 8px 14px !important;
+  border-radius: 10px !important;
+  font-size: 13px !important;
+  cursor: pointer !important;
+}
+.btn-cancel-keep-sm:hover {
+  background: #f1f5f9 !important;
+  color: #1e293b !important;
+}
+
+.btn-cancel-confirm-sm {
+  background: linear-gradient(135deg, #ef4444 0%, #e11d48 100%) !important;
+  color: #ffffff !important;
+  font-weight: 800 !important;
+  padding: 9px 18px !important;
+  border-radius: 10px !important;
+  border: none !important;
+  font-size: 13.5px !important;
+  cursor: pointer !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  box-shadow: 0 6px 16px -3px rgba(225, 29, 72, 0.4) !important;
+}
+.btn-cancel-confirm-sm:hover {
+  background: linear-gradient(135deg, #dc2626 0%, #be123c 100%) !important;
+  transform: translateY(-1px) !important;
+}

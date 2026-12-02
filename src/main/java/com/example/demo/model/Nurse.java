@@ -2,6 +2,7 @@ package com.example.demo.model;
 
 import jakarta.persistence.*;
 
+
 @Entity
 @Table(name = "nurses")
 public class Nurse {
@@ -28,6 +29,9 @@ public class Nurse {
     @Column(length = 500)
     private String avatar; // Link URL hình ảnh đại diện (Unsplash hoặc /uploads/...)
 
+    @Column(length = 100)
+    private String email; // Email liên hệ: anhhong.nurse@bbcare.vn...
+
     private Double ratingAvg; // Đánh giá sao trung bình (vd: 4.9, 5.0)
 
     private Integer reviewsCount; // Số lượt đánh giá từ khách hàng
@@ -39,12 +43,17 @@ public class Nurse {
     }
 
     public Nurse(String id, String code, String fullName, String specialty, String district, String phone, String avatar, Double ratingAvg, Integer reviewsCount, String status) {
+        this(id, code, fullName, specialty, district, phone, (id + "@bbcare.vn"), avatar, ratingAvg, reviewsCount, status);
+    }
+
+    public Nurse(String id, String code, String fullName, String specialty, String district, String phone, String email, String avatar, Double ratingAvg, Integer reviewsCount, String status) {
         this.id = id;
         this.code = code;
         this.fullName = fullName;
         this.specialty = specialty;
         this.district = district;
         this.phone = phone;
+        this.email = email;
         this.avatar = avatar;
         this.ratingAvg = ratingAvg;
         this.reviewsCount = reviewsCount;
@@ -78,6 +87,9 @@ public class Nurse {
 
     public Integer getReviewsCount() { return reviewsCount; }
     public void setReviewsCount(Integer reviewsCount) { this.reviewsCount = reviewsCount; }
+
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
 
     public String getStatus() { return status; }
     public void setStatus(String status) { this.status = status; }

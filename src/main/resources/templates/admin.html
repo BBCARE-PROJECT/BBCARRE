@@ -3,14 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <title>Cổng Quản Trị Hệ Thống | BBCare Homecare</title>
     <!-- Google Fonts & FontAwesome 6 -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="/css/portal.css">
-    <link rel="stylesheet" href="/css/admin/admin.css">
+    <link rel="stylesheet" th:href="@{/css/portal.css(v=${v})}" href="/css/portal.css">
+    <link rel="stylesheet" th:href="@{/css/admin/admin.css(v=${v})}" href="/css/admin/admin.css">
 </head>
 <body>
 
@@ -88,10 +91,18 @@
             <div class="sidebar-section-title">Nội Dung & Dịch Vụ</div>
             <ul class="sidebar-menu">
                 <li>
-                    <a class="sidebar-link" onclick="switchTab('tab-services-mgmt', this)">
+                    <a class="sidebar-link" onclick="switchTab('tab-services-mgmt', this); if(typeof loadAdminServicesTable==='function') loadAdminServicesTable();">
                         <div class="sidebar-link-content">
                             <i class="fa-solid fa-hand-holding-medical"></i>
                             <span>Danh mục dịch vụ y tế</span>
+                        </div>
+                    </a>
+                </li>
+                <li>
+                    <a class="sidebar-link" onclick="switchTab('tab-shifts-mgmt', this); if(typeof loadAdminShiftsTable==='function') loadAdminShiftsTable();">
+                        <div class="sidebar-link-content">
+                            <i class="fa-solid fa-clock"></i>
+                            <span>Khung giờ & Ca trực</span>
                         </div>
                     </a>
                 </li>
@@ -104,7 +115,7 @@
                     </a>
                 </li>
                 <li>
-                    <a class="sidebar-link" onclick="switchTab('tab-sys-config', this)">
+                    <a class="sidebar-link" onclick="switchTab('tab-sys-config', this); if(typeof loadSystemConfig==='function') loadSystemConfig();">
                         <div class="sidebar-link-content">
                             <i class="fa-solid fa-sliders"></i>
                             <span>Cấu hình & Tham số</span>
@@ -463,7 +474,7 @@
                         <div class="panel-actions">
                             <div class="search-input-box">
                                 <i class="fa-solid fa-magnifying-glass"></i>
-                                <input type="text" placeholder="Tìm theo tên, email, SĐT...">
+                                <input type="text" id="adminUserSearchInput" placeholder="Tìm theo tên, email, SĐT..." oninput="handleAdminUserSearch(this.value)">
                             </div>
                             <button class="btn-primary" onclick="openAddUserModal()">
                                 <i class="fa-solid fa-plus"></i> Thêm tài khoản mới
@@ -484,7 +495,27 @@
                                         <th style="text-align: right;">Hành động (Khóa/Mở)</th>
                                     </tr>
                                 </thead>
-                                <tbody>
+                                <tbody id="adminUsersTableBody">
+                                    <tr id="user-row-hong">
+                                        <td>#TK-0808</td>
+                                        <td>
+                                            <div style="font-weight: 700; color: #0284c7;">ĐD. Nguyễn Thị Ánh Hồng</div>
+                                            <small style="color: var(--text-muted);">Điều dưỡng test đặt ca thành công</small>
+                                        </td>
+                                        <td><span class="sidebar-role-badge role-badge-nurse"><i class="fa-solid fa-user-nurse"></i> Điều dưỡng</span></td>
+                                        <td>
+                                            <div>0905 678 899</div>
+                                            <small style="color: #0284c7; font-weight: 700;">anhhong.nurse@bbcare.vn</small>
+                                        </td>
+                                        <td>Liên Chiểu & Hải Châu</td>
+                                        <td><span id="user-badge-hong" class="badge-status badge-active"><i class="fa-solid fa-check"></i> Hoạt động</span></td>
+                                        <td style="text-align: right;">
+                                            <button class="btn-icon-action" title="Chỉnh sửa"><i class="fa-solid fa-pen"></i></button>
+                                            <button id="user-lock-btn-hong" class="btn-icon-action danger" title="Khóa tài khoản" onclick="toggleLockUser('hong', 'ĐD. Nguyễn Thị Ánh Hồng', 'active')">
+                                                <i class="fa-solid fa-ban"></i>
+                                            </button>
+                                        </td>
+                                    </tr>
                                     <tr id="user-row-1">
                                         <td>#TK-0824</td>
                                         <td>
@@ -665,52 +696,50 @@
             <!-- ================= TAB 7: BÀI VIẾT BLOG Y KHOA ================= -->
             <div id="tab-blogs-mgmt" class="tab-pane">
                 <div class="panel-card">
-                    <div class="panel-header">
+                    <div class="panel-header" style="flex-wrap: wrap; gap: 14px;">
                         <div class="panel-title-box">
-                            <h3><i class="fa-solid fa-newspaper" style="color: var(--primary);"></i> Quản Lý Bài Viết & Blog Sức Khỏe</h3>
-                            <p>Đăng bài cẩm nang y khoa, hướng dẫn dinh dưỡng bệnh lý và mẹo chăm sóc người cao tuổi</p>
+                            <h3><i class="fa-solid fa-newspaper" style="color: var(--primary);"></i> Quản Lý Bài Viết & Cẩm Nang Y Khoa <span id="adminBlogsCountBadge" class="badge-status badge-confirmed" style="margin-left:8px;font-size:12px;">8 bài viết</span></h3>
+                            <p>Đăng bài cẩm nang y khoa, hướng dẫn dinh dưỡng bệnh lý và mẹo chăm sóc sức khỏe tại nhà</p>
                         </div>
-                        <button class="btn-primary" onclick="openAddBlogModal()">
-                            <i class="fa-solid fa-pen-nib"></i> Viết bài mới
-                        </button>
+                        <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+                            <div style="position: relative; min-width: 240px;">
+                                <i class="fa-solid fa-magnifying-glass" style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 13px;"></i>
+                                <input type="text" id="adminBlogSearchInput" class="form-control-custom" placeholder="Tìm theo tiêu đề, tác giả..." oninput="handleAdminBlogSearch(this.value)" style="padding-left: 34px; height: 38px; border-radius: 20px; font-size: 13.5px;">
+                            </div>
+                            <select id="adminBlogCategoryFilter" class="form-control-custom" onchange="handleAdminBlogCategoryFilter(this.value)" style="height: 38px; border-radius: 20px; font-size: 13px; width: auto; min-width: 170px;">
+                                <option value="all">Tất cả chuyên mục</option>
+                                <option value="dieuduong">Cẩm nang điều dưỡng</option>
+                                <option value="vetthuong">Chăm sóc vết thương</option>
+                                <option value="oxy">Thở Oxy & Hồi sức</option>
+                                <option value="dinhduong">Nhi & Dinh dưỡng</option>
+                                <option value="socapcuu">Sơ cấp cứu khẩn cấp</option>
+                                <option value="phuchoi">Phục hồi chức năng</option>
+                            </select>
+                            <button class="btn-primary" onclick="openAddBlogModal()" style="height: 38px; padding: 0 18px; border-radius: 20px; font-weight: 700;">
+                                <i class="fa-solid fa-pen-nib"></i> Viết bài mới
+                            </button>
+                        </div>
                     </div>
                     <div class="panel-body" style="padding: 0;">
                         <div class="table-responsive">
                             <table class="data-table">
                                 <thead>
                                     <tr>
+                                        <th style="width: 70px;">Ảnh</th>
                                         <th>Tiêu đề bài viết</th>
                                         <th>Chuyên mục</th>
-                                        <th>Bác sĩ biên soạn</th>
+                                        <th>Bác sĩ / Tác giả</th>
                                         <th>Ngày đăng</th>
                                         <th>Lượt xem</th>
                                         <th>Trạng thái</th>
-                                        <th style="text-align: right;">Hành động</th>
+                                        <th style="text-align: right; min-width: 130px;">Hành động</th>
                                     </tr>
                                 </thead>
-                                <tbody>
+                                <tbody id="adminBlogsTableBody">
                                     <tr>
-                                        <td><strong>Hướng dẫn quy trình cho người bệnh ăn qua ống Sonde an toàn tại nhà</strong></td>
-                                        <td><span class="badge-status badge-confirmed">Dinh dưỡng</span></td>
-                                        <td>BS. Lê Hoàng Quân</td>
-                                        <td>14/09/2026</td>
-                                        <td><strong>1.420</strong></td>
-                                        <td><span class="badge-status badge-active">Đã xuất bản</span></td>
-                                        <td style="text-align: right;">
-                                            <button class="btn-icon-action" title="Sửa bài"><i class="fa-solid fa-pen"></i></button>
-                                            <button class="btn-icon-action danger" title="Xóa bài" onclick="alert('Đã xóa bài viết khỏi cổng tin tức');"><i class="fa-solid fa-trash"></i></button>
-                                        </td>
-                                    </tr>
-                                    <tr>
-                                        <td><strong>Giải pháp cải thiện giấc ngủ sâu cho người cao tuổi không dùng thuốc tây</strong></td>
-                                        <td><span class="badge-status badge-confirmed">Giấc ngủ</span></td>
-                                        <td>ĐD. Trần Thị Lan</td>
-                                        <td>12/09/2026</td>
-                                        <td><strong>980</strong></td>
-                                        <td><span class="badge-status badge-active">Đã xuất bản</span></td>
-                                        <td style="text-align: right;">
-                                            <button class="btn-icon-action" title="Sửa bài"><i class="fa-solid fa-pen"></i></button>
-                                            <button class="btn-icon-action danger" title="Xóa bài" onclick="alert('Đã xóa bài viết khỏi cổng tin tức');"><i class="fa-solid fa-trash"></i></button>
+                                        <td colspan="8" style="text-align: center; padding: 32px; color: var(--text-muted);">
+                                            <i class="fa-solid fa-spinner fa-spin" style="font-size: 20px; margin-bottom: 8px;"></i>
+                                            <div>Đang tải danh sách bài viết y tế...</div>
                                         </td>
                                     </tr>
                                 </tbody>
@@ -738,35 +767,57 @@
                                 <thead>
                                     <tr>
                                         <th>Mã DV</th>
-                                        <th>Tên gói dịch vụ chăm sóc</th>
-                                        <th>Thời lượng</th>
-                                        <th>Giá niêm yết</th>
-                                        <th>Hoa hồng Y tá (%)</th>
+                                        <th>Tên kỹ thuật / Gói dịch vụ</th>
+                                        <th>Phân loại</th>
+                                        <th>Đơn giá theo giờ</th>
+                                        <th>Giá ca chuẩn (2h)</th>
                                         <th>Trạng thái</th>
-                                        <th style="text-align: right;">Thao tác</th>
+                                        <th style="text-align: right;">Cấu hình đơn giá</th>
                                     </tr>
                                 </thead>
-                                <tbody>
+                                <tbody id="adminServicesTableBody">
                                     <tr>
-                                        <td><strong>#DV-01</strong></td>
-                                        <td><strong>Gói Ca Chăm Sóc & Thay Băng Vết Thương Tại Nhà</strong></td>
-                                        <td>1 - 2 giờ</td>
-                                        <td><strong style="color: var(--primary);">350.000đ</strong></td>
-                                        <td><strong>75%</strong> (262.500đ)</td>
-                                        <td><span class="badge-status badge-active">Đang mở đặt</span></td>
-                                        <td style="text-align: right;">
-                                            <button class="btn-action-sm btn-outline-sm"><i class="fa-solid fa-pen"></i> Sửa</button>
+                                        <td colspan="7" style="text-align:center;padding:24px;color:#94a3b8;">
+                                            <i class="fa-solid fa-spinner fa-spin"></i> Đang tải danh mục bảng giá dịch vụ...
                                         </td>
                                     </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ================= TAB: QUẢN LÝ KHUNG GIỜ & CA TRỰC CỐ ĐỊNH ================= -->
+            <div id="tab-shifts-mgmt" class="tab-pane">
+                <div class="panel-card">
+                    <div class="panel-header">
+                        <div class="panel-title-box">
+                            <h3><i class="fa-solid fa-clock" style="color: var(--primary);"></i> Quản Lý Khung Giờ & Ca Trực Cố Định</h3>
+                            <p style="font-size: 12.5px; color: #64748b; margin: 4px 0 0 0;">Cấu hình các ca trực chuẩn (bước nhảy 30 phút, buffer di chuyển 30 phút) đồng bộ sang Khách hàng, Điều dưỡng và Staff</p>
+                        </div>
+                        <button class="btn-primary" onclick="openAddShiftModal()">
+                            <i class="fa-solid fa-plus"></i> Thêm ca trực mới
+                        </button>
+                    </div>
+                    <div class="panel-body" style="padding: 0;">
+                        <div class="table-responsive">
+                            <table class="data-table">
+                                <thead>
                                     <tr>
-                                        <td><strong>#DV-02</strong></td>
-                                        <td><strong>Cho Thuê Bình Oxy 10L - 40L Kèm Dây Thở Tận Nhà</strong></td>
-                                        <td>Theo ngày</td>
-                                        <td><strong style="color: var(--primary);">200.000đ / ngày</strong></td>
-                                        <td>-</td>
-                                        <td><span class="badge-status badge-active">Đang mở đặt</span></td>
-                                        <td style="text-align: right;">
-                                            <button class="btn-action-sm btn-outline-sm"><i class="fa-solid fa-pen"></i> Sửa</button>
+                                        <th>Mã Ca</th>
+                                        <th>Tên Ca Trực</th>
+                                        <th>Buổi Trong Ngày</th>
+                                        <th>Khung Giờ Thực Tế</th>
+                                        <th>Thời Lượng</th>
+                                        <th>Trạng Thái</th>
+                                        <th style="text-align: right;">Hành động</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="adminShiftsTableBody">
+                                    <tr>
+                                        <td colspan="7" style="text-align:center;padding:24px;color:#94a3b8;">
+                                            <i class="fa-solid fa-spinner fa-spin"></i> Đang tải danh sách ca trực...
                                         </td>
                                     </tr>
                                 </tbody>
@@ -820,6 +871,27 @@
                                 </div>
                             </div>
 
+                            <!-- CHÍNH SÁCH CHIẾT KHẤU ĐẶT THEO TUẦN / THÁNG (ĐỒNG BỘ SANG KHÁCH HÀNG) -->
+                            <div style="margin-top: 10px; margin-bottom: 16px; padding: 14px 16px; background: #f0fdf4; border: 1.5px solid #86efac; border-radius: 12px;">
+                                <div style="font-weight: 800; color: #166534; font-size: 14px; margin-bottom: 10px; display: flex; align-items: center; gap: 8px;">
+                                    <i class="fa-solid fa-tags" style="color: #16a34a;"></i> Chính Sách Chiết Khấu Đặt Dài Hạn (Đồng bộ sang Khách Hàng)
+                                </div>
+                                <div class="form-grid-3">
+                                    <div class="form-group-custom" style="margin-bottom:0;">
+                                        <label>Giảm giá đặt Theo Tuần (%) *</label>
+                                        <input type="number" id="cfgDiscountWeek" class="form-control-custom" value="8" min="0" max="50" required>
+                                    </div>
+                                    <div class="form-group-custom" style="margin-bottom:0;">
+                                        <label>Giảm giá đặt Theo Tháng (%) *</label>
+                                        <input type="number" id="cfgDiscountMonth" class="form-control-custom" value="15" min="0" max="50" required>
+                                    </div>
+                                    <div class="form-group-custom" style="margin-bottom:0;">
+                                        <label>Giảm giá từ 3 - 6 ngày (%) *</label>
+                                        <input type="number" id="cfgDiscountTier3" class="form-control-custom" value="5" min="0" max="50" required>
+                                    </div>
+                                </div>
+                            </div>
+
                             <button type="submit" class="btn-primary"><i class="fa-solid fa-floppy-disk"></i> Lưu cấu hình hệ thống</button>
                         </form>
                     </div>
@@ -858,7 +930,7 @@
                     </div>
                     <div class="form-group-custom">
                         <label>Số điện thoại *</label>
-                        <input type="tel" class="form-control-custom" placeholder="0905 123 456" required>
+                        <input type="tel" id="newUserPhone" class="form-control-custom" placeholder="0905 123 456" required>
                     </div>
                 </div>
 
@@ -869,7 +941,7 @@
                     </div>
                     <div class="form-group-custom">
                         <label>Mật khẩu khởi tạo *</label>
-                        <input type="password" class="form-control-custom" value="BBCare@2026" required>
+                        <input type="password" id="newUserPassword" class="form-control-custom" value="BBCare@2026" required>
                     </div>
                 </div>
             </div>
@@ -881,84 +953,376 @@
     </div>
 </div>
 
-<!-- Modal Add Service -->
+<!-- Modal Cấu Hình & Cập Nhật Bảng Giá Dịch Vụ -->
 <div id="addServiceModal" class="portal-modal">
     <div class="modal-content-card">
         <div class="modal-header-bar">
-            <h3><i class="fa-solid fa-plus" style="color: var(--primary);"></i> Thêm Gói Dịch Vụ Y Tế Mới</h3>
+            <h3 id="serviceModalTitle"><i class="fa-solid fa-hand-holding-medical" style="color: var(--primary);"></i> Cấu Hình Bảng Giá Dịch Vụ Y Tế</h3>
             <button class="modal-close-btn" onclick="closeModal('addServiceModal')">✕</button>
         </div>
-        <form onsubmit="submitAddService(event)">
+        <form onsubmit="submitSaveService(event)">
+            <input type="hidden" id="serviceId">
             <div class="modal-body-scroll">
                 <div class="form-group-custom">
-                    <label>Tên gói dịch vụ y tế *</label>
-                    <input type="text" id="serviceName" class="form-control-custom" placeholder="Ví dụ: Chăm sóc Mẹ & Bé Sau Sinh Chuẩn Y Khoa" required>
+                    <label>Tên kỹ thuật / gói dịch vụ y tế *</label>
+                    <input type="text" id="serviceName" class="form-control-custom" placeholder="Ví dụ: Thay băng & cắt chỉ" required>
                 </div>
 
                 <div class="form-grid-2">
                     <div class="form-group-custom">
-                        <label>Giá niêm yết (VNĐ) *</label>
-                        <input type="text" id="servicePrice" class="form-control-custom" placeholder="450.000đ" required>
+                        <label>Đơn giá theo giờ (VNĐ/h) * <small style="color:#0284c7;font-weight:700;">(Tính khi chọn Giờ tự do)</small></label>
+                        <input type="number" id="serviceHourlyRate" class="form-control-custom" placeholder="Ví dụ: 120000" step="5000" required>
                     </div>
                     <div class="form-group-custom">
-                        <label>Thời lượng thực hiện *</label>
-                        <input type="text" id="serviceDuration" class="form-control-custom" placeholder="2 - 3 giờ" required>
+                        <label>Giá trọn gói ca chuẩn (VNĐ) * <small style="color:#10b981;font-weight:700;">(Tính cho Ca 2h)</small></label>
+                        <input type="number" id="servicePrice" class="form-control-custom" placeholder="Ví dụ: 250000" step="5000" required>
                     </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group-custom">
+                        <label>Phân loại dịch vụ</label>
+                        <select id="serviceCategory" class="form-control-custom">
+                            <option value="NURSE_SKILL">Kỹ thuật điều dưỡng tại nhà</option>
+                            <option value="MAIN_SERVICE">Gói dịch vụ chính</option>
+                        </select>
+                    </div>
+                    <div class="form-group-custom">
+                        <label>Tỷ lệ thù lao Điều dưỡng (%)</label>
+                        <input type="number" id="serviceCommission" class="form-control-custom" value="75" min="50" max="95">
+                    </div>
+                </div>
+
+                <div class="form-group-custom">
+                    <label>Mô tả ngắn kỹ thuật / vật tư tiêu chuẩn</label>
+                    <input type="text" id="serviceShortDesc" class="form-control-custom" placeholder="Bao gồm: gạc vô trùng, dung dịch sát khuẩn, panh kéo...">
                 </div>
             </div>
             <div class="modal-footer-bar">
                 <button type="button" class="btn-secondary" onclick="closeModal('addServiceModal')">Hủy</button>
-                <button type="submit" class="btn-primary"><i class="fa-solid fa-plus"></i> Lưu dịch vụ</button>
+                <button type="submit" class="btn-primary"><i class="fa-solid fa-floppy-disk"></i> Lưu & Đồng bộ sang Khách hàng</button>
             </div>
         </form>
     </div>
 </div>
 
-<!-- Modal Add Health Blog -->
-<div id="addBlogModal" class="portal-modal">
-    <div class="modal-content-card" style="max-width: 680px;">
+
+<!-- Modal Sửa Vai Trò & Phân Quyền Tài Khoản -->
+<div id="editUserRoleModal" class="portal-modal">
+    <div class="modal-content-card" style="max-width: 480px;">
         <div class="modal-header-bar">
-            <h3><i class="fa-solid fa-pen-nib" style="color: var(--primary);"></i> Đăng Bài Viết Y Khoa Mới</h3>
+            <h3><i class="fa-solid fa-user-gear" style="color: var(--primary);"></i> Phân Quyền & Sửa Tài Khoản</h3>
+            <button class="modal-close-btn" onclick="closeModal('editUserRoleModal')">✕</button>
+        </div>
+        <form onsubmit="submitEditUserRole(event)">
+            <input type="hidden" id="editUserEmail">
+            <div class="modal-body-scroll" style="padding: 16px 20px;">
+                <div class="form-group-custom">
+                    <label>Họ và tên người dùng</label>
+                    <input type="text" id="editUserName" class="form-control-custom" required>
+                </div>
+                <div class="form-grid-2">
+                    <div class="form-group-custom">
+                        <label>Vai trò hệ thống *</label>
+                        <select id="editUserRole" class="form-control-custom" required>
+                            <option value="CUSTOMER">Bệnh nhân / Khách hàng</option>
+                            <option value="NURSE">Điều dưỡng viên (Y tá)</option>
+                            <option value="STAFF">Nhân viên vận hành (Điều phối)</option>
+                            <option value="ADMIN">Quản trị viên (Admin)</option>
+                        </select>
+                    </div>
+                    <div class="form-group-custom">
+                        <label>Số điện thoại</label>
+                        <input type="tel" id="editUserPhone" class="form-control-custom">
+                    </div>
+                </div>
+                <div class="form-group-custom">
+                    <label>Trạng thái tài khoản</label>
+                    <select id="editUserStatus" class="form-control-custom">
+                        <option value="active">🟢 Đang hoạt động bình thường</option>
+                        <option value="locked">🔴 Tạm khóa tài khoản</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer-bar">
+                <button type="button" class="btn-secondary" onclick="closeModal('editUserRoleModal')">Hủy bỏ</button>
+                <button type="submit" class="btn-primary"><i class="fa-solid fa-floppy-disk"></i> Lưu phân quyền</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Thêm Mới Bài Viết Blog Y Khoa -->
+<div id="addBlogModal" class="portal-modal">
+    <div class="modal-content-card" style="max-width: 760px; max-height: 90vh; display: flex; flex-direction: column;">
+        <div class="modal-header-bar">
+            <h3><i class="fa-solid fa-pen-nib" style="color: var(--primary);"></i> Đăng Bài Viết Cẩm Nang Y Khoa Mới</h3>
             <button class="modal-close-btn" onclick="closeModal('addBlogModal')">✕</button>
         </div>
-        <form onsubmit="submitAddBlog(event)">
-            <div class="modal-body-scroll">
+        <form onsubmit="submitAddBlog(event)" style="display: flex; flex-direction: column; overflow: hidden; flex: 1;">
+            <div class="modal-body-scroll" style="overflow-y: auto; padding: 20px 24px; flex: 1;">
                 <div class="form-group-custom">
                     <label>Tiêu đề bài viết *</label>
-                    <input type="text" id="blogTitle" class="form-control-custom" placeholder="Nhập tiêu đề bài viết tư vấn sức khỏe..." required>
+                    <input type="text" id="addBlogTitle" class="form-control-custom" placeholder="Ví dụ: Cẩm nang chăm sóc và phục hồi sau phẫu thuật tại nhà..." required>
                 </div>
 
                 <div class="form-grid-2">
                     <div class="form-group-custom">
-                        <label>Chuyên mục *</label>
-                        <select id="blogCategory" class="form-control-custom" required>
-                            <option value="Dinh dưỡng bệnh lý">Dinh dưỡng bệnh lý</option>
-                            <option value="Giấc ngủ người già">Giấc ngủ người già</option>
-                            <option value="Thiết bị y tế">Thiết bị y tế</option>
+                        <label>Chuyên mục y khoa *</label>
+                        <select id="addBlogCategory" class="form-control-custom" required>
+                            <option value="Cẩm nang điều dưỡng">Cẩm nang điều dưỡng</option>
+                            <option value="Chăm sóc vết thương">Chăm sóc vết thương</option>
+                            <option value="Thở Oxy & Hồi sức">Thở Oxy & Hồi sức</option>
+                            <option value="Nhi & Dinh dưỡng">Nhi & Dinh dưỡng</option>
+                            <option value="Sơ cấp cứu khẩn cấp">Sơ cấp cứu khẩn cấp</option>
                             <option value="Phục hồi chức năng">Phục hồi chức năng</option>
                         </select>
                     </div>
                     <div class="form-group-custom">
-                        <label>Bác sĩ / Chuyên gia tham vấn</label>
-                        <input type="text" class="form-control-custom" value="BS. Lê Hoàng Quân">
+                        <label>Thời gian đọc ước tính</label>
+                        <input type="text" id="addBlogReadTime" class="form-control-custom" value="5 phút đọc" placeholder="Ví dụ: 5 phút đọc">
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group-custom">
+                        <label>Bác sĩ / Tác giả biên soạn *</label>
+                        <input type="text" id="addBlogAuthor" class="form-control-custom" value="BS. CK1 Lê Hoàng Quân" required>
+                    </div>
+                    <div class="form-group-custom">
+                        <label>Học hàm / Vai trò tác giả</label>
+                        <input type="text" id="addBlogAuthorRole" class="form-control-custom" value="Cố vấn Chuyên môn BBCare" placeholder="Ví dụ: Cố vấn Chuyên môn BBCare">
                     </div>
                 </div>
 
                 <div class="form-group-custom">
-                    <label>Nội dung bài viết *</label>
-                    <textarea class="form-control-custom" rows="6" placeholder="Nội dung chia sẻ kiến thức chuẩn y khoa..." required></textarea>
+                    <label>Đường dẫn hình ảnh đại diện (Ảnh HD) *</label>
+                    <div style="display: flex; gap: 8px;">
+                        <input type="url" id="addBlogImg" class="form-control-custom" placeholder="https://images.unsplash.com/..." value="https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&q=80&w=1200" required>
+                        <button type="button" class="btn-secondary" onclick="pickBlogPresetImage('add')" style="white-space: nowrap; font-size: 13px;" title="Chọn ngẫu nhiên ảnh y khoa HD chuẩn">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Đổi ảnh mẫu
+                        </button>
+                    </div>
+                    <div style="margin-top: 8px; display: flex; align-items: center; gap: 10px;">
+                        <img id="addBlogImgPreview" src="https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&q=80&w=1200" alt="Preview" style="width: 100px; height: 55px; object-fit: cover; border-radius: 8px; border: 1px solid #cbd5e1;">
+                        <small style="color: var(--text-muted);">Xem trước ảnh hiển thị trên trang tin tức</small>
+                    </div>
+                </div>
+
+                <div class="form-group-custom">
+                    <label>Tóm tắt ngắn (Hiển thị ngoài danh sách bài viết) *</label>
+                    <textarea id="addBlogSummary" class="form-control-custom" rows="2" placeholder="Tóm tắt nội dung 1-2 câu ngắn gọn, thu hút người đọc..." required></textarea>
+                </div>
+
+                <div class="form-group-custom">
+                    <label>Nội dung chi tiết bài viết (Hỗ trợ văn bản hoặc định dạng HTML) *</label>
+                    <textarea id="addBlogContent" class="form-control-custom" rows="8" placeholder="Nhập các đoạn văn bản hướng dẫn y khoa chi tiết..." required></textarea>
+                    <small style="color: var(--text-muted); display: block; margin-top: 4px;">Gợi ý: Bạn có thể nhập văn bản thường hoặc dùng thẻ &lt;h4&gt;, &lt;p&gt;, &lt;ul&gt;, &lt;li&gt;, &lt;strong&gt; để bài viết thêm chuyên nghiệp.</small>
                 </div>
             </div>
-            <div class="modal-footer-bar">
-                <button type="button" class="btn-secondary" onclick="closeModal('addBlogModal')">Hủy</button>
-                <button type="submit" class="btn-primary"><i class="fa-solid fa-paper-plane"></i> Xuất bản bài viết</button>
+            <div class="modal-footer-bar" style="border-top: 1px solid #e2e8f0; padding: 14px 24px;">
+                <button type="button" class="btn-secondary" onclick="closeModal('addBlogModal')">Hủy bỏ</button>
+                <button type="submit" class="btn-primary"><i class="fa-solid fa-paper-plane"></i> Xuất bản bài viết ngay</button>
             </div>
         </form>
     </div>
 </div>
 
-<script src="/js/customer/data.js"></script>
-<script src="/js/portal.js"></script>
-<script src="/js/admin/admin.js"></script>
+<!-- Modal Chỉnh Sửa Bài Viết Blog Y Khoa -->
+<div id="editBlogModal" class="portal-modal">
+    <div class="modal-content-card" style="max-width: 760px; max-height: 90vh; display: flex; flex-direction: column;">
+        <div class="modal-header-bar">
+            <h3><i class="fa-solid fa-pen-to-square" style="color: var(--primary);"></i> Chỉnh Sửa Bài Viết Cẩm Nang Y Khoa</h3>
+            <button class="modal-close-btn" onclick="closeModal('editBlogModal')">✕</button>
+        </div>
+        <form onsubmit="submitEditBlog(event)" style="display: flex; flex-direction: column; overflow: hidden; flex: 1;">
+            <input type="hidden" id="editBlogId">
+            <div class="modal-body-scroll" style="overflow-y: auto; padding: 20px 24px; flex: 1;">
+                <div class="form-group-custom">
+                    <label>Tiêu đề bài viết *</label>
+                    <input type="text" id="editBlogTitle" class="form-control-custom" required>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group-custom">
+                        <label>Chuyên mục y khoa *</label>
+                        <select id="editBlogCategory" class="form-control-custom" required>
+                            <option value="Cẩm nang điều dưỡng">Cẩm nang điều dưỡng</option>
+                            <option value="Chăm sóc vết thương">Chăm sóc vết thương</option>
+                            <option value="Thở Oxy & Hồi sức">Thở Oxy & Hồi sức</option>
+                            <option value="Nhi & Dinh dưỡng">Nhi & Dinh dưỡng</option>
+                            <option value="Sơ cấp cứu khẩn cấp">Sơ cấp cứu khẩn cấp</option>
+                            <option value="Phục hồi chức năng">Phục hồi chức năng</option>
+                        </select>
+                    </div>
+                    <div class="form-group-custom">
+                        <label>Thời gian đọc ước tính</label>
+                        <input type="text" id="editBlogReadTime" class="form-control-custom" placeholder="Ví dụ: 5 phút đọc">
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group-custom">
+                        <label>Bác sĩ / Tác giả biên soạn *</label>
+                        <input type="text" id="editBlogAuthor" class="form-control-custom" required>
+                    </div>
+                    <div class="form-group-custom">
+                        <label>Học hàm / Vai trò tác giả</label>
+                        <input type="text" id="editBlogAuthorRole" class="form-control-custom">
+                    </div>
+                </div>
+
+                <div class="form-group-custom">
+                    <label>Đường dẫn hình ảnh đại diện (Ảnh HD) *</label>
+                    <div style="display: flex; gap: 8px;">
+                        <input type="url" id="editBlogImg" class="form-control-custom" required>
+                        <button type="button" class="btn-secondary" onclick="pickBlogPresetImage('edit')" style="white-space: nowrap; font-size: 13px;" title="Chọn ngẫu nhiên ảnh y khoa HD chuẩn">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> Đổi ảnh mẫu
+                        </button>
+                    </div>
+                    <div style="margin-top: 8px; display: flex; align-items: center; gap: 10px;">
+                        <img id="editBlogImgPreview" src="" alt="Preview" style="width: 100px; height: 55px; object-fit: cover; border-radius: 8px; border: 1px solid #cbd5e1;">
+                        <small style="color: var(--text-muted);">Xem trước ảnh hiển thị trên trang tin tức</small>
+                    </div>
+                </div>
+
+                <div class="form-grid-2">
+                    <div class="form-group-custom">
+                        <label>Trạng thái bài viết</label>
+                        <select id="editBlogStatus" class="form-control-custom">
+                            <option value="PUBLISHED">Đã xuất bản (Công khai)</option>
+                            <option value="DRAFT">Bản nháp (Tạm ẩn)</option>
+                        </select>
+                    </div>
+                    <div class="form-group-custom">
+                        <label>Lượt xem</label>
+                        <input type="number" id="editBlogViews" class="form-control-custom" min="0">
+                    </div>
+                </div>
+
+                <div class="form-group-custom">
+                    <label>Tóm tắt ngắn *</label>
+                    <textarea id="editBlogSummary" class="form-control-custom" rows="2" required></textarea>
+                </div>
+
+                <div class="form-group-custom">
+                    <label>Nội dung chi tiết bài viết *</label>
+                    <textarea id="editBlogContent" class="form-control-custom" rows="8" required></textarea>
+                </div>
+            </div>
+            <div class="modal-footer-bar" style="border-top: 1px solid #e2e8f0; padding: 14px 24px;">
+                <button type="button" class="btn-secondary" onclick="closeModal('editBlogModal')">Hủy bỏ</button>
+                <button type="submit" class="btn-primary"><i class="fa-solid fa-floppy-disk"></i> Lưu thay đổi</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- Modal Xem Trước Bài Viết (Admin Reader Preview) -->
+<div id="previewBlogModal" class="portal-modal">
+    <div class="modal-content-card" style="max-width: 780px; max-height: 90vh; display: flex; flex-direction: column;">
+        <div class="modal-header-bar">
+            <div>
+                <span id="previewBlogCat" class="badge-status badge-confirmed" style="font-size: 11px; margin-bottom: 4px; display: inline-block;">Cẩm nang điều dưỡng</span>
+                <h3 id="previewBlogTitle" style="font-size: 18px; margin: 0;">Tiêu đề xem trước</h3>
+            </div>
+            <button class="modal-close-btn" onclick="closeModal('previewBlogModal')">✕</button>
+        </div>
+        <div class="modal-body-scroll" style="overflow-y: auto; padding: 24px; flex: 1; background: #fff;">
+            <div style="display: flex; gap: 12px; font-size: 13px; color: var(--text-muted); margin-bottom: 16px; padding-bottom: 10px; border-bottom: 1px dashed #e2e8f0;">
+                <span><i class="fa-solid fa-user-doctor" style="color: var(--primary);"></i> <strong id="previewBlogAuthor">--</strong></span>
+                <span>•</span>
+                <span><i class="fa-regular fa-calendar"></i> <span id="previewBlogDate">--</span></span>
+                <span>•</span>
+                <span><i class="fa-regular fa-clock"></i> <span id="previewBlogReadTime">--</span></span>
+            </div>
+            <img id="previewBlogImg" src="" alt="Thumbnail" style="width: 100%; max-height: 340px; object-fit: cover; border-radius: 12px; margin-bottom: 20px;">
+            <div id="previewBlogContent" style="font-size: 15px; line-height: 1.8; color: #334155;"></div>
+        </div>
+        <div class="modal-footer-bar" style="border-top: 1px solid #e2e8f0; padding: 12px 24px; justify-content: flex-end;">
+            <button type="button" class="btn-secondary" onclick="closeModal('previewBlogModal')">Đóng cửa sổ</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Cấu Hình & Thêm Mới Ca Trực Cố Định -->
+<div id="shiftConfigModal" class="portal-modal">
+    <div class="modal-content-card" style="max-width: 520px;">
+        <div class="modal-header-bar">
+            <h3 id="shiftModalTitle"><i class="fa-solid fa-clock" style="color: var(--primary);"></i> Cấu Hình Ca Trực Cố Định</h3>
+            <button class="modal-close-btn" onclick="closeModal('shiftConfigModal')">✕</button>
+        </div>
+        <form onsubmit="submitSaveShift(event)">
+            <div class="modal-body-content" style="padding: 16px 20px;">
+                <input type="hidden" id="adminShiftKey">
+                
+                <div class="form-group-custom" style="margin-bottom: 12px;">
+                    <label>Mã Ca (Không dấu, VD: CA_2H, CA_DEM, CA_CUSTOM) *</label>
+                    <input type="text" id="adminShiftCode" class="form-control-custom" placeholder="VD: CA_2H_SANG" required>
+                </div>
+                
+                <div class="form-group-custom" style="margin-bottom: 12px;">
+                    <label>Tên Ca Trực Hiển Thị *</label>
+                    <input type="text" id="adminShiftName" class="form-control-custom" placeholder="VD: Ca Sáng sớm" required>
+                </div>
+
+                <div class="form-grid-2" style="margin-bottom: 12px;">
+                    <div class="form-group-custom" style="margin-bottom: 0;">
+                        <label>Buổi trong ngày *</label>
+                        <select id="adminShiftPeriod" class="form-control-custom" required>
+                            <option value="MORNING">🌅 Buổi Sáng</option>
+                            <option value="AFTERNOON">🌤️ Buổi Chiều</option>
+                            <option value="EVENING">🌆 Buổi Tối</option>
+                            <option value="NIGHT">🌙 Trực Đêm</option>
+                            <option value="ALL_DAY">⭐ Trọn Gói 24/24</option>
+                        </select>
+                    </div>
+                    <div class="form-group-custom" style="margin-bottom: 0;">
+                        <label>Thời lượng (Tiếng) *</label>
+                        <input type="number" step="0.5" id="adminShiftDuration" class="form-control-custom" placeholder="2.0" required>
+                    </div>
+                </div>
+
+                <div class="form-grid-2" style="margin-bottom: 12px;">
+                    <div class="form-group-custom" style="margin-bottom: 0;">
+                        <label>Giờ bắt đầu *</label>
+                        <select id="adminShiftStart" class="form-control-custom" onchange="autoCalcAdminShiftEnd()" required>
+                            <option value="06:30">06:30</option>
+                            <option value="07:00" selected>07:00</option>
+                            <option value="07:30">07:30</option>
+                            <option value="08:00">08:00</option>
+                            <option value="08:30">08:30</option>
+                            <option value="09:00">09:00</option>
+                            <option value="09:30">09:30</option>
+                            <option value="10:00">10:00</option>
+                            <option value="13:00">13:00</option>
+                            <option value="13:30">13:30</option>
+                            <option value="14:00">14:00</option>
+                            <option value="15:30">15:30</option>
+                            <option value="16:00">16:00</option>
+                            <option value="18:00">18:00</option>
+                            <option value="19:30">19:30</option>
+                            <option value="21:30">21:30</option>
+                        </select>
+                    </div>
+                    <div class="form-group-custom" style="margin-bottom: 0;">
+                        <label>Giờ kết thúc *</label>
+                        <input type="text" id="adminShiftEnd" class="form-control-custom" placeholder="09:00" required>
+                    </div>
+                </div>
+
+
+            </div>
+            <div class="modal-footer-bar">
+                <button type="button" class="btn-secondary" onclick="closeModal('shiftConfigModal')">Hủy bỏ</button>
+                <button type="submit" class="btn-primary"><i class="fa-solid fa-floppy-disk"></i> Lưu & Đồng bộ ca trực</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script th:src="@{/js/customer/data.js(v=${v})}" src="/js/customer/data.js"></script>
+<script th:src="@{/js/core-ui.js(v=${v})}" src="/js/core-ui.js"></script>
+<script th:src="@{/js/admin/admin.js(v=${v})}" src="/js/admin/admin.js"></script>
 </body>
 </html>

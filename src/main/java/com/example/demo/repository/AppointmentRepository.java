@@ -10,15 +10,21 @@ import java.util.Optional;
 @Repository
 public interface AppointmentRepository extends JpaRepository<Appointment, Long> {
 
-    // Tìm theo mã ca (#BK-8821)
     Optional<Appointment> findByCode(String code);
 
-    // Lấy tất cả ca của 1 điều dưỡng trong ngày cụ thể (Dùng cho cổng Điều Dưỡng xem lịch trực)
+    List<Appointment> findAllByCode(String code);
+
     List<Appointment> findByNurseIdAndAppointmentDate(String nurseId, String appointmentDate);
 
-    // Lấy tất cả ca theo ngày cụ thể (Dùng cho Staff điều phối)
+    List<Appointment> findByNurseId(String nurseId);
+
     List<Appointment> findByAppointmentDate(String appointmentDate);
 
-    // Kiểm tra xem điều dưỡng đó đã bị trùng ca ở khung giờ và ngày đó hay chưa
+    List<Appointment> findByUserId(Long userId);
+
     boolean existsByNurseIdAndAppointmentDateAndTimeSlot(String nurseId, String appointmentDate, String timeSlot);
+
+    List<Appointment> findByStatusOrderByIdAsc(String status);
+
+    List<Appointment> findByNurseIdAndStatusOrderByIdAsc(String nurseId, String status);
 }

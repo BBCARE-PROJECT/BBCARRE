@@ -3,7 +3,6 @@
    Dành cho dự án Spring Boot + Thymeleaf
    ========================================================================== */
 
-@import url('../portal.css');
 
 /* Tùy biến phong cách riêng cho Nhân Viên Điều Phối (Tone màu Cam & Xanh Dương) */
 .role-badge-staff {
@@ -12,25 +11,65 @@
     border: 1px solid #fed7aa;
 }
 
-/* Đảm bảo khung hình portal chính không bị vỡ bố cục */
+/* Khung nền xám xanh dịu mắt gọn gàng + Khung thẻ trắng bo góc tinh tế cho tất cả các trang */
 .portal-main {
     min-width: 0;
+    background: #f1f5f9 !important;
 }
 
 .portal-content {
-    padding: 16px 18px;
+    padding: 12px 16px !important;
     min-width: 0;
     box-sizing: border-box;
+    background: #f1f5f9 !important;
+    flex: 1;
 }
 
-/* Tối ưu khung hình các bảng dữ liệu - Vừa vặn 100% trong khung hình, không bị lệch nút */
-.panel-card {
-    border-radius: 12px;
-    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
-    border: 1px solid #e2e8f0;
+.portal-content > .tab-pane {
+    width: 100%;
+    background: transparent;
+}
+
+/* Khung bảng dữ liệu (.panel-card) bo góc 14px gọn đẹp, viền mảnh tinh tế */
+.panel-card,
+.portal-content .panel-card {
+    border-radius: 14px !important;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04) !important;
+    border: 1px solid #e2e8f0 !important;
     background: #ffffff;
-    margin-bottom: 24px;
+    margin-bottom: 14px !important;
     overflow: hidden;
+}
+
+.portal-content .staff-nurse-subtabs-bar {
+    border-radius: 14px 14px 0 0 !important;
+    box-shadow: none !important;
+    border: 1px solid #e2e8f0 !important;
+    border-bottom: 1px solid #f1f5f9 !important;
+    background: #ffffff;
+    margin-bottom: 0 !important;
+    padding: 12px 18px !important;
+}
+
+#staffNurseRosterViewContainer > .panel-card,
+#staffNurseListViewContainer > .panel-card {
+    border-top-left-radius: 0 !important;
+    border-top-right-radius: 0 !important;
+    border-top: none !important;
+}
+
+.portal-content .stats-grid {
+    padding: 0 !important;
+    margin-bottom: 14px !important;
+    background: transparent;
+    border-bottom: none;
+}
+
+#staffPatientDetailView > div:first-child {
+    margin-bottom: 10px !important;
+    padding: 0;
+    background: transparent;
+    border-bottom: none;
 }
 
 .panel-header {
@@ -153,4 +192,453 @@
 .nurse-modal-slot-card.busy {
     background: #fef2f2;
     border: 1.5px solid #fca5a5;
+}
+
+
+/* Hide static breadcrumbs to save vertical space and reduce text clutter */
+.topbar-breadcrumb {
+    display: none !important;
+}
+
+/* Compact filter pills for equipment & appointments */
+.staff-equip-filter-pills {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.staff-pill-btn {
+    padding: 5px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    border: 1.5px solid #cbd5e1;
+    background: #fff;
+    color: #475569;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+.staff-pill-btn:hover {
+    background: #f1f5f9;
+    color: #0f172a;
+    border-color: #94a3b8;
+}
+
+.staff-pill-btn.active {
+    background: #0284c7;
+    color: #fff;
+    border-color: #0284c7;
+    box-shadow: 0 1px 3px rgba(2, 132, 199, 0.3);
+}
+
+
+/* ==========================================================================
+   TỐI ƯU SIDEBAR & KHÔNG BỊ TRƯỢT NGANG / NHẢY CHỮ (BBCare Staff)
+   ========================================================================== */
+.portal-sidebar {
+    width: 280px !important;
+    overflow-x: hidden !important;
+}
+
+.portal-main {
+    margin-left: 280px !important;
+}
+
+.sidebar-nav-container {
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+    padding: 16px 10px !important;
+}
+
+.sidebar-menu {
+    overflow-x: hidden !important;
+    width: 100% !important;
+}
+
+.sidebar-link {
+    width: 100% !important;
+    box-sizing: border-box !important;
+    padding: 10px 12px !important;
+    white-space: nowrap !important;
+}
+
+.sidebar-link-content {
+    min-width: 0 !important;
+    flex: 1 !important;
+    overflow: hidden !important;
+    white-space: nowrap !important;
+}
+
+.sidebar-link-content span {
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    display: inline-block !important;
+}
+
+/* ==========================================================================
+   ẨN HOÀN TOÀN THANH TIÊU ĐỀ DƯ THỪA Ở ĐẦU CÁC TRANG (PORTAL TOPBAR)
+   ========================================================================== */
+.portal-topbar {
+    display: none !important;
+}
+
+.portal-content {
+    padding: 16px 20px !important;
+}
+
+@media (max-width: 992px) {
+    .portal-main {
+        margin-left: 0 !important;
+    }
+}
+
+
+/* =========================================================
+   BẢNG MUA THUÊ (5 CỘT GỌN GÀNG - KHÔNG CUỘN NGANG)
+========================================================= */
+.equipment-orders-table {
+    min-width: 0 !important;
+    width: 100% !important;
+    table-layout: fixed !important;
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+}
+
+.equipment-orders-table thead th {
+    background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%) !important;
+    color: #475569 !important;
+    font-size: 11.5px !important;
+    font-weight: 800 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.4px !important;
+    padding: 12px 14px !important;
+    border-bottom: 2px solid #e2e8f0 !important;
+}
+
+.equipment-orders-table tbody td {
+    padding: 12px 14px !important;
+    vertical-align: middle !important;
+    box-sizing: border-box !important;
+    border-bottom: 1px solid #eef2f6 !important;
+    transition: background-color 0.15s ease;
+}
+
+.equipment-orders-table tbody tr:hover td {
+    background-color: #f8fafc !important;
+}
+
+/* 5 Cột cân đối 100% khung hình, cố định không rung lắc */
+.equipment-orders-table th:nth-child(1),
+.equipment-orders-table td:nth-child(1) {
+    width: 25% !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+}
+
+.equipment-orders-table th:nth-child(2),
+.equipment-orders-table td:nth-child(2) {
+    width: 24% !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+}
+
+.equipment-orders-table th:nth-child(3),
+.equipment-orders-table td:nth-child(3) {
+    width: 23% !important;
+    white-space: normal !important;
+}
+
+.equipment-orders-table th:nth-child(4),
+.equipment-orders-table td:nth-child(4) {
+    width: 12% !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+}
+
+.equipment-orders-table th:nth-child(5),
+.equipment-orders-table td:nth-child(5) {
+    width: 16% !important;
+    text-align: right !important;
+    white-space: nowrap !important;
+    padding-right: 14px !important;
+}
+
+/* Vạch màu đánh dấu đầu dòng theo mức độ ưu tiên */
+.equipment-orders-table tbody tr.row-accent-danger td:first-child {
+    border-left: 4px solid #ef4444 !important;
+    background: linear-gradient(90deg, rgba(254, 226, 226, 0.35) 0%, transparent 100%);
+}
+.equipment-orders-table tbody tr.row-accent-warning td:first-child {
+    border-left: 4px solid #f59e0b !important;
+    background: linear-gradient(90deg, rgba(254, 243, 199, 0.35) 0%, transparent 100%);
+}
+.equipment-orders-table tbody tr.row-accent-info td:first-child {
+    border-left: 4px solid #0284c7 !important;
+}
+.equipment-orders-table tbody tr.row-accent-success td:first-child {
+    border-left: 4px solid #10b981 !important;
+}
+
+/* Nút chuông thông báo thu gọn hiện đại */
+.btn-bell-compact {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    border: 1px solid #fde68a;
+    background: #fffbeb;
+    color: #d97706;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.18s ease;
+    vertical-align: middle;
+    margin-right: 6px;
+}
+.btn-bell-compact:hover {
+    background: #f59e0b;
+    color: #ffffff;
+    border-color: #d97706;
+    transform: translateY(-1px);
+    box-shadow: 0 3px 8px rgba(245, 158, 11, 0.25);
+}
+
+/* Số đếm nhỏ trên các nút lọc (Filter Pills) */
+.staff-pill-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 19px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    margin-left: 4px;
+    background: rgba(15, 23, 42, 0.08);
+    color: inherit;
+}
+.staff-pill-btn.active .staff-pill-count {
+    background: rgba(255, 255, 255, 0.25);
+    color: #ffffff;
+}
+
+/* Bảng Thu Hồi Hoàn Cọc (5 Cột chuẩn 100% khung hình, cố định triệt để không rung chữ) */
+.equipment-return-table {
+    min-width: 0 !important;
+    width: 100% !important;
+    table-layout: fixed !important;
+    border-collapse: separate !important;
+    border-spacing: 0 !important;
+}
+
+.equipment-return-table th,
+.equipment-return-table td {
+    padding: 12px 14px !important;
+    vertical-align: middle !important;
+    box-sizing: border-box !important;
+    border-bottom: 1px solid #eef2f6 !important;
+}
+
+.equipment-return-table thead th {
+    background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%) !important;
+    color: #475569 !important;
+    font-size: 11.5px !important;
+    font-weight: 800 !important;
+    text-transform: uppercase !important;
+    letter-spacing: 0.4px !important;
+    border-bottom: 2px solid #e2e8f0 !important;
+}
+
+.equipment-return-table tbody tr:hover td {
+    background-color: #f8fafc !important;
+}
+
+/* 5 Cột cân đối hoàn hảo */
+.equipment-return-table th:nth-child(1),
+.equipment-return-table td:nth-child(1) {
+    width: 25% !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+}
+
+.equipment-return-table th:nth-child(2),
+.equipment-return-table td:nth-child(2) {
+    width: 24% !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+}
+
+.equipment-return-table th:nth-child(3),
+.equipment-return-table td:nth-child(3) {
+    width: 23% !important;
+    white-space: normal !important;
+    word-break: break-word !important;
+}
+
+.equipment-return-table th:nth-child(4),
+.equipment-return-table td:nth-child(4) {
+    width: 14% !important;
+    white-space: normal !important;
+}
+
+.equipment-return-table th:nth-child(5),
+.equipment-return-table td:nth-child(5) {
+    width: 14% !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+}
+
+/* ==========================================================================
+   TẤT CẢ CÁC BẢNG LỊCH BÊN STAFF KÉO DÀI KHUNG HÌNH VỪA Y MÀN HÌNH 100%
+   ========================================================================== */
+#staffNurseRosterViewContainer {
+    width: 100% !important;
+    max-width: 100% !important;
+}
+
+#staffNurseRosterViewContainer .panel-card {
+    min-height: calc(100vh - 180px) !important;
+    display: flex !important;
+    flex-direction: column !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-bottom: 0 !important;
+}
+
+#staffNurseRosterViewContainer .table-responsive {
+    flex: 1 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    min-height: 0 !important;
+    width: 100% !important;
+    overflow-x: auto !important;
+    overflow-y: hidden !important;
+}
+
+#staffNurseRosterViewContainer table {
+    width: 100% !important;
+    height: 100% !important;
+    flex: 1 !important;
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+    margin: 0 !important;
+}
+
+#staffRosterHeadRow th {
+    height: 44px !important;
+    flex-shrink: 0 !important;
+    vertical-align: middle !important;
+    text-align: center !important;
+    padding: 6px 4px !important;
+    border: 1px solid #e2e8f0 !important;
+    background: #f8fafc !important;
+    font-size: 12.5px !important;
+    font-weight: 800 !important;
+}
+
+#staffRosterHeadRow th.col-shift {
+    width: 110px !important;
+    min-width: 110px !important;
+    max-width: 110px !important;
+}
+
+#staffRosterHeadRow th.col-day {
+    width: calc((100% - 110px) / 7) !important;
+}
+
+#staffRosterBody {
+    height: calc(100% - 44px) !important;
+}
+
+#staffRosterBody tr {
+    height: 25% !important;
+}
+
+#staffRosterBody td {
+    height: 25% !important;
+    vertical-align: middle !important;
+    padding: 4px 6px !important;
+    border: 1px solid #e2e8f0 !important;
+    background: #ffffff !important;
+    box-sizing: border-box !important;
+}
+
+#staffRosterBody td.col-shift {
+    width: 110px !important;
+    min-width: 110px !important;
+    max-width: 110px !important;
+    background: #f8fafc !important;
+    text-align: center !important;
+    border-right: 1.5px solid #cbd5e1 !important;
+    padding: 8px 6px !important;
+}
+
+#staffRosterBody td.col-day {
+    width: calc((100% - 110px) / 7) !important;
+    text-align: center !important;
+    vertical-align: middle !important;
+}
+
+#staffRosterBody .full-grid-slot {
+    width: 100% !important;
+    height: 100% !important;
+    min-height: 52px !important;
+    max-height: none !important;
+    margin: 0 !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 8px !important;
+    box-sizing: border-box !important;
+}
+
+/* BẢNG HỒ SƠ BỆNH NHÂN ĐẶT CA VÀ BẢNG LỊCH TRỰC STAFF */
+#staffPatientListView {
+    min-height: calc(100vh - 150px);
+    display: flex;
+    flex-direction: column;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-bottom: 0 !important;
+}
+
+#staffPatientListView[style*="display: none"],
+#staffPatientListView.is-hidden,
+#staffPatientListView.d-none {
+    display: none !important;
+}
+
+#staffPatientDetailView[style*="display: none"],
+#staffPatientDetailView.is-hidden,
+#staffPatientDetailView.d-none {
+    display: none !important;
+}
+
+#staffPatientBoardListContainer {
+    flex: 1 !important;
+    min-height: calc(100vh - 240px) !important;
+    width: 100% !important;
+    box-sizing: border-box !important;
+}
+
+#staffPatientDetailView .panel-card {
+    min-height: calc(100vh - 200px) !important;
+    width: 100% !important;
+}
+
+#staffAptScheduleView {
+    min-height: calc(100vh - 200px) !important;
+    width: 100% !important;
+}
+
+.apt-schedule-table {
+    width: 100% !important;
+    table-layout: fixed !important;
 }

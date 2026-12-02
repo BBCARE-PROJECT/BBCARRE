@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="100%" height="100%">
+  <defs>
+    <!-- Background Gradient -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#163c57"/>
+      <stop offset="40%" stop-color="#205578"/>
+      <stop offset="70%" stop-color="#25638b"/>
+      <stop offset="100%" stop-color="#1a4663"/>
+    </linearGradient>
+
+    <!-- Glass Wave 1 Gradient -->
+    <linearGradient id="waveGrad1" x1="0%" y1="30%" x2="100%" y2="70%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.6"/>
+      <stop offset="30%" stop-color="#25638b" stop-opacity="0.45"/>
+      <stop offset="70%" stop-color="#0284c7" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.3"/>
+    </linearGradient>
+
+    <!-- Glass Wave 2 Gradient (Translucent Light Ribbon) -->
+    <linearGradient id="waveGrad2" x1="100%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.45"/>
+      <stop offset="25%" stop-color="#7dd3fc" stop-opacity="0.35"/>
+      <stop offset="60%" stop-color="#25638b" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#0369a1" stop-opacity="0.2"/>
+    </linearGradient>
+
+    <!-- Glass Wave 3 Gradient (Deep Underlayer) -->
+    <linearGradient id="waveGrad3" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0e3854" stop-opacity="0.7"/>
+      <stop offset="50%" stop-color="#205a80" stop-opacity="0.5"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.25"/>
+    </linearGradient>
+
+    <!-- Subtle Glass Glow Filter -->
+    <filter id="glow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="40" result="blur" />
+    </filter>
+    <filter id="softGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="15" result="blur" />
+    </filter>
+  </defs>
+
+  <!-- Base Rectangle -->
+  <rect width="1920" height="1080" fill="url(#bgGrad)"/>
+
+  <!-- Ambient Light Orbs for Glass Luminosity -->
+  <circle cx="1550" cy="280" r="380" fill="#38bdf8" opacity="0.25" filter="url(#glow)"/>
+  <circle cx="320" cy="850" r="420" fill="#0284c7" opacity="0.3" filter="url(#glow)"/>
+  <circle cx="960" cy="540" r="500" fill="#25638b" opacity="0.4" filter="url(#glow)"/>
+  <circle cx="1750" cy="750" r="320" fill="#7dd3fc" opacity="0.2" filter="url(#glow)"/>
+
+  <!-- Wave Layer 3 (Deep 3D Wave) -->
+  <path d="M-100,500 C300,350 600,650 1000,450 C1400,250 1700,550 2050,400 L2050,1200 L-100,1200 Z" fill="url(#waveGrad3)"/>
+
+  <!-- Wave Layer 1 (Flowing 3D Glass Ribbon) -->
+  <path d="M-100,680 C350,520 650,820 1150,620 C1550,460 1750,720 2050,580 L2050,1200 L-100,1200 Z" fill="url(#waveGrad1)"/>
+
+  <!-- Glass Highlight Crest Line (Refraction Edge 1) -->
+  <path d="M-100,680 C350,520 650,820 1150,620 C1550,460 1750,720 2050,580" fill="none" stroke="#ffffff" stroke-width="2.5" stroke-opacity="0.6" filter="url(#softGlow)"/>
+  <path d="M-100,680 C350,520 650,820 1150,620 C1550,460 1750,720 2050,580" fill="none" stroke="#e0f2fe" stroke-width="1" stroke-opacity="0.9"/>
+
+  <!-- Wave Layer 2 (Front Translucent Cyan Glass) -->
+  <path d="M-100,820 C400,650 800,950 1300,750 C1650,610 1850,820 2050,700 L2050,1200 L-100,1200 Z" fill="url(#waveGrad2)"/>
+
+  <!-- Glass Highlight Crest Line (Refraction Edge 2) -->
+  <path d="M-100,820 C400,650 800,950 1300,750 C1650,610 1850,820 2050,700" fill="none" stroke="#38bdf8" stroke-width="3" stroke-opacity="0.7" filter="url(#softGlow)"/>
+  <path d="M-100,820 C400,650 800,950 1300,750 C1650,610 1850,820 2050,700" fill="none" stroke="#ffffff" stroke-width="1.5" stroke-opacity="0.95"/>
+
+  <!-- Secondary Glass Ribbon Accent (Upper Arch) -->
+  <path d="M-100,280 C450,120 850,420 1350,220 C1650,100 1850,300 2050,180" fill="none" stroke="#7dd3fc" stroke-width="2" stroke-opacity="0.4" filter="url(#softGlow)"/>
+  <path d="M-100,280 C450,120 850,420 1350,220 C1650,100 1850,300 2050,180" fill="none" stroke="#ffffff" stroke-width="1" stroke-opacity="0.7"/>
+
+</svg>

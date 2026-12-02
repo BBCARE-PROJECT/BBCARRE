@@ -3,6 +3,26 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 
+### Local Secrets & Environment Overrides ###
+.env
+.env.*
+!.env.example
+application-local.properties
+**/application-local.properties
+
+### Local Runtime, Logs & Debug Artifacts ###
+*.log
+scratch/
+/uploads/
+artifacts_screenshot/
+target/screenshots/
+
+### Local Demo Tunnel Helpers ###
+cloudflared.exe
+config.yml
+BAT-DAU-DEMO.bat
+start-demo.ps1
+
 ### STS ###
 .apt_generated
 .classpath
