@@ -66,55 +66,58 @@
 
 ---
 
-## Hướng dẫn cài đặt & khởi chạy
+## Hướng dẫn cài đặt & khởi chạy nhanh
 
-### 1. Yêu cầu môi trường
-* **JDK 21** trở lên
-* **Maven 3.9+** (hoặc dùng Maven Wrapper `./mvnw` / `mvnw.cmd`)
-* **Microsoft SQL Server** (đang chạy trên cổng `1433`)
+### Yêu cầu môi trường
+* **JDK 21** trở lên *(không cần cài sẵn Maven — dự án đã tích hợp sẵn Maven Wrapper `mvnw` / `mvnw.cmd`)*
+* *(Tùy chọn)* **Microsoft SQL Server** chạy trên cổng `1433` nếu chạy chế độ lưu dữ liệu bền vững.
 
-### 2. Tạo cơ sở dữ liệu
-```sql
-CREATE DATABASE bbcare_db;
-```
-*(Bảng dữ liệu và dữ liệu mẫu ban đầu sẽ được Hibernate & `DataInitializer` tự động khởi tạo khi ứng dụng chạy lần đầu.)*
+---
 
-### 3. Cấu hình bí mật local (Bảo mật)
-Không hardcode API key vào `application.properties`. Sao chép file mẫu và điền thông tin của bạn:
+### Cách 1: Chạy ngay trong 1 lệnh — KHÔNG cần cài SQL Server *(Chế độ Demo H2)*
+Phù hợp khi mới `git clone` về muốn xem/test toàn bộ hệ thống ngay lập tức (dữ liệu mẫu gồm tài khoản, điều dưỡng, dịch vụ, thiết bị y tế, lịch hẹn sẽ tự động được nạp):
 
 ```bash
-cp src/main/resources/application-local.properties.example src/main/resources/application-local.properties
-```
-
-Chỉnh sửa `src/main/resources/application-local.properties` (file này đã nằm trong `.gitignore`):
-```properties
-spring.datasource.username=sa
-spring.datasource.password=YOUR_SQL_SERVER_PASSWORD
-
-# Tùy chọn — bỏ trống nếu chỉ chạy chế độ Mock/Local
-payos.client-id=YOUR_PAYOS_CLIENT_ID
-payos.api-key=YOUR_PAYOS_API_KEY
-payos.checksum-key=YOUR_PAYOS_CHECKSUM_KEY
-gemini.api.key=YOUR_GEMINI_API_KEY
-google.client.id=YOUR_GOOGLE_CLIENT_ID
-google.client.secret=YOUR_GOOGLE_CLIENT_SECRET
-```
-*(Ngoài ra ứng dụng cũng hỗ trợ nạp trực tiếp qua biến môi trường: `DB_PASSWORD`, `PAYOS_API_KEY`, `GEMINI_API_KEY`, `GOOGLE_CLIENT_SECRET`...)*
-
-### 4. Chạy ứng dụng
-```bash
-# Linux / macOS
-./mvnw spring-boot:run
+git clone https://github.com/BBCARE-PROJECT/BBCARRE.git
+cd BBCARRE
 
 # Windows
-mvnw.cmd spring-boot:run
+mvnw.cmd spring-boot:run -Dspring-boot.run.profiles=demo
+
+# Linux / macOS
+./mvnw spring-boot:run -Dspring-boot.run.profiles=demo
 ```
-Truy cập ứng dụng tại:
-* Trang khách hàng: `http://localhost:8080`
-* Đăng nhập: `http://localhost:8080/login`
-* Cổng Điều dưỡng: `http://localhost:8080/nurse`
-* Cổng Nhân viên: `http://localhost:8080/staff`
-* Cổng Quản trị: `http://localhost:8080/admin`
+
+---
+
+### Cách 2: Chạy đầy đủ với Microsoft SQL Server *(Mặc định)*
+Ứng dụng sẽ **tự động tạo cơ sở dữ liệu `bbcare_db`** nếu chưa tồn tại và tự seed toàn bộ dữ liệu ban đầu.
+
+1. Nếu mật khẩu `sa` trên máy bạn khác `sa`, sao chép file mẫu để cấu hình riêng (file này đã nằm trong `.gitignore`, không bị push lên Git):
+   ```bash
+   cp src/main/resources/application-local.properties.example src/main/resources/application-local.properties
+   ```
+   *(Các khóa PayOS, Gemini AI, Google OAuth2 là tùy chọn — nếu để trống, hệ thống tự động chạy chế độ Mock Sandbox VietQR và Trợ lý tư vấn nội bộ để vẫn trải nghiệm đầy đủ không lỗi.)*
+2. Khởi chạy:
+   ```bash
+   # Windows
+   mvnw.cmd spring-boot:run
+
+   # Linux / macOS
+   ./mvnw spring-boot:run
+   ```
+
+---
+
+### Cổng truy cập & Tài khoản mẫu có sẵn
+
+| Cổng | Đường dẫn | Email đăng nhập | Mật khẩu |
+| :--- | :--- | :--- | :--- |
+| **Khách hàng (Customer)** | `http://localhost:8080` | `khachhang@gmail.com` | `BBCare@2026` |
+| **Điều dưỡng (Nurse)** | `http://localhost:8080/nurse` | `anhhong.nurse@bbcare.vn` *(hoặc `minh@bbcare.vn`)* | `BBCare@2026` |
+| **Nhân viên (Staff)** | `http://localhost:8080/staff` | `ha.nguyen@bbcare.vn` | `BBCare@2026` |
+| **Quản trị (Admin)** | `http://localhost:8080/admin` | `admin@bbcare.vn` | `BBCare@2026` |
+| **Đăng nhập chung** | `http://localhost:8080/login` | — | — |
 
 ---
 

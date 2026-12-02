@@ -48,6 +48,13 @@
 			<scope>runtime</scope>
 		</dependency>
 
+		<!-- H2 Embedded Database (cho che do chay nhanh khong can SQL Server: profile demo) -->
+		<dependency>
+			<groupId>com.h2database</groupId>
+			<artifactId>h2</artifactId>
+			<scope>runtime</scope>
+		</dependency>
+
 		<!-- DevTools for auto restart -->
 		<dependency>
 			<groupId>org.springframework.boot</groupId>
