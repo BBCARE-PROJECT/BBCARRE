@@ -40,9 +40,23 @@ public class WebConfig implements WebMvcConfigurer {
                 .setCachePeriod(0);
 
         // Ánh xạ thư mục uploads ngoài ổ đĩa vào URL /uploads/**
+        // Tự động tạo thư mục uploads/ nếu chưa tồn tại và fallback về ảnh mặc định đóng gói trong classpath
         java.nio.file.Path uploadDirPath = java.nio.file.Paths.get("uploads").toAbsolutePath().normalize();
+        try {
+            java.nio.file.Files.createDirectories(uploadDirPath);
+        } catch (IOException ignored) {
+        }
+        String uploadUri = uploadDirPath.toUri().toString();
+        if (!uploadUri.endsWith("/")) {
+            uploadUri += "/";
+        }
         registry.addResourceHandler("/uploads/**")
-                .addResourceLocations("file:uploads/", "file:./uploads/", uploadDirPath.toUri().toString())
+                .addResourceLocations(
+                        "file:uploads/",
+                        "file:./uploads/",
+                        uploadUri,
+                        "classpath:/static/uploads/"
+                )
                 .setCacheControl(CacheControl.noStore().mustRevalidate())
                 .setCachePeriod(0);
     }

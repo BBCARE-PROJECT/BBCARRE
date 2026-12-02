@@ -13,7 +13,7 @@ application-local.properties
 ### Local Runtime, Logs & Debug Artifacts ###
 *.log
 scratch/
-uploads/
+/uploads/
 artifacts_screenshot/
 target/screenshots/
 
