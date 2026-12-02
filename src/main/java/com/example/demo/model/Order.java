@@ -53,8 +53,49 @@ public class Order {
     @Column(length = 500)
     private String returnReason; // Lý do thu hồi hoặc tình trạng thu hồi
 
+    @Lob
+    @Column(columnDefinition = "NVARCHAR(MAX)")
+    private String returnProofImg; // Ảnh bằng chứng khách tải lên khi yêu cầu thu hồi/đổi trả
+
+    @Column(length = 30)
+    private String returnRefundMethod; // 'CASH', 'BANK', 'QR'
+
+    @Column(length = 100)
+    private String returnBankName;
+
+    @Column(length = 50)
+    private String returnAccountNumber;
+
+    @Lob
+    @Column(columnDefinition = "NVARCHAR(MAX)")
+    private String returnRefundQrImage; // Ảnh mã VietQR khách tải lên để nhận tiền hoàn
+
     @Column(length = 500)
     private String note;
+
+    @Column(length = 30)
+    private String paymentMethod = "COD"; // 'VIETQR', 'COD', 'BANK_TRANSFER'
+
+    @Column(length = 30)
+    private String paymentStatus = "UNPAID"; // 'PAID', 'UNPAID'
+
+    private Integer extendedDays = 0; // Số ngày được gia hạn thêm
+
+    private Double extensionFee = 0.0; // Tiền cước phí gia hạn phát sinh thêm
+
+    @Column(length = 30)
+    private String extensionPaymentMethod; // 'VIETQR', 'CASH'
+
+    @Column(length = 30)
+    private String extensionPaymentStatus; // 'PAID', 'UNPAID'
+
+    private Double rating;
+
+    @Column(length = 1000, columnDefinition = "NVARCHAR(1000)")
+    private String reviewText;
+
+    @Column(length = 500, columnDefinition = "NVARCHAR(500)")
+    private String reviewTags;
 
     private LocalDateTime createdAt = LocalDateTime.now();
 
@@ -127,4 +168,46 @@ public class Order {
 
     public String getReturnReason() { return returnReason; }
     public void setReturnReason(String returnReason) { this.returnReason = returnReason; }
+
+    public String getReturnProofImg() { return returnProofImg; }
+    public void setReturnProofImg(String returnProofImg) { this.returnProofImg = returnProofImg; }
+
+    public String getReturnRefundMethod() { return returnRefundMethod; }
+    public void setReturnRefundMethod(String returnRefundMethod) { this.returnRefundMethod = returnRefundMethod; }
+
+    public String getReturnBankName() { return returnBankName; }
+    public void setReturnBankName(String returnBankName) { this.returnBankName = returnBankName; }
+
+    public String getReturnAccountNumber() { return returnAccountNumber; }
+    public void setReturnAccountNumber(String returnAccountNumber) { this.returnAccountNumber = returnAccountNumber; }
+
+    public String getReturnRefundQrImage() { return returnRefundQrImage; }
+    public void setReturnRefundQrImage(String returnRefundQrImage) { this.returnRefundQrImage = returnRefundQrImage; }
+
+    public Double getRating() { return rating; }
+    public void setRating(Double rating) { this.rating = rating; }
+
+    public String getReviewText() { return reviewText; }
+    public void setReviewText(String reviewText) { this.reviewText = reviewText; }
+
+    public String getReviewTags() { return reviewTags; }
+    public void setReviewTags(String reviewTags) { this.reviewTags = reviewTags; }
+
+    public String getPaymentMethod() { return paymentMethod; }
+    public void setPaymentMethod(String paymentMethod) { this.paymentMethod = paymentMethod; }
+
+    public String getPaymentStatus() { return paymentStatus; }
+    public void setPaymentStatus(String paymentStatus) { this.paymentStatus = paymentStatus; }
+
+    public Integer getExtendedDays() { return extendedDays; }
+    public void setExtendedDays(Integer extendedDays) { this.extendedDays = extendedDays; }
+
+    public Double getExtensionFee() { return extensionFee; }
+    public void setExtensionFee(Double extensionFee) { this.extensionFee = extensionFee; }
+
+    public String getExtensionPaymentMethod() { return extensionPaymentMethod; }
+    public void setExtensionPaymentMethod(String extensionPaymentMethod) { this.extensionPaymentMethod = extensionPaymentMethod; }
+
+    public String getExtensionPaymentStatus() { return extensionPaymentStatus; }
+    public void setExtensionPaymentStatus(String extensionPaymentStatus) { this.extensionPaymentStatus = extensionPaymentStatus; }
 }

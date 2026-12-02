@@ -44,8 +44,10 @@ public class OrderApiController {
             Integer rentDays = payload.get("rentDays") != null ? Integer.valueOf(payload.get("rentDays").toString()) : null;
             String startDate = (String) payload.get("startDate");
             String endDate = (String) payload.get("endDate");
+            String paymentMethod = (String) payload.get("paymentMethod");
+            String paymentStatus = (String) payload.get("paymentStatus");
 
-            Order created = orderService.createOrder(orderCode, userId, customerName, customerPhone, address, orderType, totalAmount, depositAmount, note, productId, quantity, rentDays, startDate, endDate);
+            Order created = orderService.createOrder(orderCode, userId, customerName, customerPhone, address, orderType, totalAmount, depositAmount, note, productId, quantity, rentDays, startDate, endDate, paymentMethod, paymentStatus);
             return ResponseEntity.ok(Map.of(
                     "status", "success",
                     "message", "Đã tạo đơn hàng thành công và lưu vào cơ sở dữ liệu!",
@@ -63,11 +65,63 @@ public class OrderApiController {
     public ResponseEntity<?> requestEarlyReturn(@RequestBody Map<String, String> payload) {
         try {
             String orderCode = payload.get("orderCode");
-            String reason = payload.getOrDefault("reason", "Khách yêu cầu thu hồi sớm trước hạn");
-            Order updated = orderService.requestEarlyReturn(orderCode, reason);
+            String reason = payload.getOrDefault("reason", "Khách yêu cầu thu hồi / đổi trả");
+            String refundMethod = payload.get("refundMethod");
+            String bankName = payload.get("bankName");
+            String accountNumber = payload.get("accountNumber");
+            String proofImage = payload.get("proofImage");
+            String refundQrImage = payload.get("refundQrImage");
+
+            Order updated = orderService.requestEarlyReturn(orderCode, reason, refundMethod, bankName, accountNumber, proofImage, refundQrImage);
             return ResponseEntity.ok(Map.of(
                     "status", "success",
-                    "message", "Đã tiếp nhận yêu cầu thu hồi sớm trước thời hạn của khách!",
+                    "message", "Đã tiếp nhận yêu cầu thu hồi / đổi trả & hoàn tiền của khách!",
+                    "order", updated
+            ));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "status", "error",
+                    "message", e.getMessage()
+            ));
+        }
+    }
+
+    @PostMapping("/extend-rental")
+    public ResponseEntity<?> extendRental(@RequestBody Map<String, Object> payload) {
+        try {
+            String orderCode = (String) payload.get("orderCode");
+            int additionalDays = payload.get("additionalDays") != null ? Integer.parseInt(payload.get("additionalDays").toString()) : 0;
+            Double additionalAmount = payload.get("additionalAmount") != null ? Double.valueOf(payload.get("additionalAmount").toString()) : 0.0;
+            String paymentMethod = (String) payload.get("paymentMethod");
+            String paymentStatus = (String) payload.get("paymentStatus");
+
+            if (additionalDays <= 0) {
+                return ResponseEntity.badRequest().body(Map.of("status", "error", "message", "Số ngày gia hạn phải lớn hơn 0"));
+            }
+
+            Order updated = orderService.extendRental(orderCode, additionalDays, additionalAmount, paymentMethod, paymentStatus);
+            return ResponseEntity.ok(Map.of(
+                    "status", "success",
+                    "message", "Gia hạn thuê thiết bị thành công!",
+                    "order", updated
+            ));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "status", "error",
+                    "message", e.getMessage()
+            ));
+        }
+    }
+
+    @PutMapping("/{id}/extension-payment-status")
+    public ResponseEntity<?> updateExtensionPaymentStatus(@PathVariable String id, @RequestBody Map<String, Object> payload) {
+        try {
+            String paymentStatus = (String) payload.get("paymentStatus");
+            String paymentMethod = (String) payload.get("paymentMethod");
+            Order updated = orderService.updateExtensionPaymentStatus(id, paymentStatus, paymentMethod);
+            return ResponseEntity.ok(Map.of(
+                    "status", "success",
+                    "message", "Đã cập nhật trạng thái thanh toán gia hạn thành công!",
                     "order", updated
             ));
         } catch (Exception e) {
@@ -84,11 +138,55 @@ public class OrderApiController {
             String status = (String) payload.get("status");
             Double refundAmount = payload.get("refundAmount") != null ? Double.valueOf(payload.get("refundAmount").toString()) : null;
             String note = (String) payload.get("note");
+            String returnReason = (String) payload.get("returnReason");
+            String startDate = (String) payload.get("startDate");
+            String endDate = (String) payload.get("endDate");
+            String paymentStatus = (String) payload.get("paymentStatus");
 
-            Order updated = orderService.updateOrderStatusByCodeOrId(id, status, refundAmount, note);
+            Order updated = orderService.updateOrderStatusByCodeOrId(id, status, refundAmount, note, startDate, endDate, paymentStatus, returnReason);
             return ResponseEntity.ok(Map.of(
                     "status", "success",
                     "message", "Đã cập nhật trạng thái đơn hàng thành công!",
+                    "order", updated
+            ));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "status", "error",
+                    "message", e.getMessage()
+            ));
+        }
+    }
+
+    @PutMapping("/{id}/payment-status")
+    public ResponseEntity<?> updateOrderPaymentStatus(@PathVariable String id, @RequestBody Map<String, Object> payload) {
+        try {
+            String paymentStatus = (String) payload.getOrDefault("paymentStatus", "PAID");
+            String paymentMethod = (String) payload.get("paymentMethod");
+            Order updated = orderService.updateOrderPaymentStatus(id, paymentStatus, paymentMethod);
+            return ResponseEntity.ok(Map.of(
+                    "status", "success",
+                    "message", "Đã cập nhật trạng thái thanh toán đơn hàng thành công!",
+                    "order", updated
+            ));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "status", "error",
+                    "message", e.getMessage()
+            ));
+        }
+    }
+
+    @PostMapping("/{id}/rate")
+    public ResponseEntity<?> rateOrder(@PathVariable String id, @RequestBody Map<String, Object> payload) {
+        try {
+            Double rating = payload.get("rating") != null ? Double.valueOf(payload.get("rating").toString()) : 5.0;
+            String reviewText = (String) payload.get("reviewText");
+            String reviewTags = (String) payload.get("reviewTags");
+
+            Order updated = orderService.rateOrder(id, rating, reviewText, reviewTags);
+            return ResponseEntity.ok(Map.of(
+                    "status", "success",
+                    "message", "Đã lưu đánh giá đơn hàng thành công!",
                     "order", updated
             ));
         } catch (Exception e) {
