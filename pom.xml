@@ -11,7 +11,7 @@
 	<groupId>com.example</groupId>
 	<artifactId>demo</artifactId>
 	<version>0.0.1-SNAPSHOT</version>
-	<name>demo</name>
+	<name>BBCare</name>
 	<description>BBCare Homecare Healthcare Platform</description>
 	<properties>
 		<java.version>21</java.version>
