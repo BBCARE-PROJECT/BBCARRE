@@ -5,8 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Đăng Nhập & Đăng Ký - BBCare Homecare</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/login.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" th:href="@{/css/login.css(v=${v})}" href="/css/login.css?v=20261111_gauth_v2">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
 <body>
 
@@ -20,10 +23,10 @@
     <!-- THANH TAB GỌN GÀNG KIỂU SEGMENTED -->
     <div class="auth-tab-box">
       <div id="tabLoginBtn" data-testid="tab-login" class="auth-tab active" onclick="switchAuthTab('login')">
-        <i class="fa-solid fa-right-to-bracket"></i> ĐĂNG NHẬP
+        <i class="fa-solid fa-right-to-bracket"></i> Đăng nhập
       </div>
       <div id="tabRegisterBtn" data-testid="tab-register" class="auth-tab" onclick="switchAuthTab('register')">
-        <i class="fa-solid fa-user-plus"></i> ĐĂNG KÝ MỚI
+        <i class="fa-solid fa-user-plus"></i> Đăng ký
       </div>
     </div>
     
@@ -37,9 +40,9 @@
         <input type="text" id="loginUsername" data-testid="login-identifier" class="form-control" placeholder="Nhập Email hoặc SĐT..." required autocomplete="username">
       </div>
       <div class="form-group">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-          <label style="margin:0;">Mật khẩu *</label>
-          <a href="javascript:void(0)" data-testid="link-forgot-pass" onclick="switchAuthTab('forgot')" style="font-size:12px;color:#0284c7;font-weight:700;text-decoration:none;">Quên mật khẩu?</a>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+          <label style="margin-bottom:0;">Mật khẩu *</label>
+          <a href="javascript:void(0)" onclick="switchAuthTab('forgot')" style="font-size:12px; color:#0284c7; text-decoration:none; font-weight:600;">Quên mật khẩu?</a>
         </div>
         <div style="position:relative;">
           <input type="password" id="loginPassword" data-testid="login-password" class="form-control" placeholder="••••••••" required style="padding-right:36px;" autocomplete="current-password">
@@ -49,17 +52,32 @@
         </div>
       </div>
       <button type="submit" id="loginSubmitBtn" data-testid="login-submit-btn" class="btn-card">
-        <i class="fa-solid fa-right-to-bracket"></i> ĐĂNG NHẬP HỆ THỐNG
+        <i class="fa-solid fa-right-to-bracket"></i> Đăng nhập
+      </button>
+
+      <!-- PHÂN CÁCH & NÚT ĐĂNG NHẬP VỚI GOOGLE -->
+      <div class="auth-or-divider">
+        <span>Hoặc</span>
+      </div>
+
+      <button type="button" id="btnGoogleQuickLogin" class="btn-google-auth" onclick="openGoogleQuickLoginModal()">
+        <svg class="google-svg-icon" viewBox="0 0 24 24" width="18" height="18">
+          <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.7l3.1-3.1C17.3 1.8 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"/>
+          <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z"/>
+          <path fill="#FBBC05" d="M5.3 14.8c-.2-.8-.4-1.6-.4-2.5s.2-1.7.4-2.5L1.6 7C.6 9 0 11.2 0 13.5s.6 4.5 1.6 6.5l3.7-2.9z" transform="translate(0 -1.2)"/>
+          <path fill="#34A853" d="M12 23c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.9C3.5 20.1 7.4 23 12 23z"/>
+        </svg>
+        <span>Tiếp tục với Google</span>
       </button>
 
       <div style="text-align:center;margin-top:12px;font-size:12.5px;color:#64748b;">
-        Chưa có tài khoản? <a href="javascript:void(0)" data-testid="link-switch-register" onclick="switchAuthTab('register')" style="color:#0284c7;font-weight:800;text-decoration:none;">Đăng ký mới ngay</a>
+        Chưa có tài khoản? <a href="javascript:void(0)" data-testid="link-switch-register" onclick="switchAuthTab('register')" style="color:#0284c7;font-weight:600;text-decoration:none;">Đăng ký ngay</a>
       </div>
     </form>
     
-    <!-- FORM ĐĂNG KÝ MỚI (THIẾT KẾ GỌN GÀNG, EMAIL & MẬT KHẨU Ở TRÊN, KÈM ĐỊA CHỈ NHÀ) -->
+    <!-- FORM ĐĂNG KÝ MỚI -->
     <form id="registerForm" data-testid="form-register" style="display:none" onsubmit="handleAuthSubmit(event,'register')">
-      <!-- HÀNG 1: EMAIL & MẬT KHẨU (ĐẶT Ở TRÊN ĐỂ TRÁNH TRÌNH DUYỆT AUTOFILL SAI VÀ GỌN GÀNG) -->
+      <!-- HÀNG 1: EMAIL & MẬT KHẨU -->
       <div class="auth-grid-row">
         <div class="form-group" style="margin:0;">
           <label>Email đăng nhập *</label>
@@ -79,7 +97,7 @@
       <!-- HÀNG 2: HỌ TÊN & SỐ ĐIỆN THOẠI -->
       <div class="auth-grid-row">
         <div class="form-group" style="margin:0;">
-          <label>Họ và tên của bạn *</label>
+          <label>Họ và tên *</label>
           <input type="text" class="form-control" id="regName" data-testid="reg-name" placeholder="Ví dụ: Nguyễn Văn An" required autocomplete="name">
         </div>
         <div class="form-group" style="margin:0;">
@@ -88,60 +106,183 @@
         </div>
       </div>
 
-      <!-- HÀNG 3: ĐỊA CHỈ NHÀ (NHẬN DỊCH VỤ Y TẾ TẠI NHÀ ĐÀ NẴNG) -->
+      <!-- HÀNG 3: ĐỊA CHỈ NHÀ -->
       <div class="form-group" style="margin-bottom:10px;">
         <label>Địa chỉ nhà (nhận dịch vụ tại nhà) *</label>
-        <input type="text" class="form-control" id="regAddr" data-testid="reg-address" placeholder="Số nhà, tên đường, phường/quận tại Đà Nẵng..." required autocomplete="street-address">
+        <input type="text" class="form-control" id="regAddr" data-testid="reg-address" placeholder="Số nhà, tên đường, phường/xã, quận/huyện, tỉnh/thành phố..." required autocomplete="street-address">
       </div>
 
       <button type="submit" id="regSubmitBtn" data-testid="reg-submit-btn" class="btn-card btn-register">
-        <i class="fa-solid fa-user-plus"></i> TẠO TÀI KHOẢN MỚI
+        <i class="fa-solid fa-user-plus"></i> Tạo tài khoản
       </button>
 
+      <!-- PHÂN CÁCH & NÚT TIẾP TỤC VỚI GOOGLE -->
+      <div class="auth-or-divider">
+        <span>Hoặc</span>
+      </div>
+
+      <button type="button" id="btnGoogleRealRegister" class="btn-google-auth" onclick="triggerRealGoogleRegister()">
+        <svg class="google-svg-icon" viewBox="0 0 24 24" width="18" height="18">
+          <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.7l3.1-3.1C17.3 1.8 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"/>
+          <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z"/>
+          <path fill="#FBBC05" d="M5.3 14.8c-.2-.8-.4-1.6-.4-2.5s.2-1.7.4-2.5L1.6 7C.6 9 0 11.2 0 13.5s.6 4.5 1.6 6.5l3.7-2.9z" transform="translate(0 -1.2)"/>
+          <path fill="#34A853" d="M12 23c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.9C3.5 20.1 7.4 23 12 23z"/>
+        </svg>
+        <span>Tiếp tục với Google</span>
+      </button>
+      <div id="googleGsiButtonContainer" style="display:none; justify-content:center; margin-top:8px;"></div>
+
       <div style="text-align:center;margin-top:10px;font-size:12.5px;color:#64748b;">
-        Đã có tài khoản? <a href="javascript:void(0)" data-testid="link-switch-login" onclick="switchAuthTab('login')" style="color:#0284c7;font-weight:800;text-decoration:none;">Đăng nhập ngay</a>
+        Đã có tài khoản? <a href="javascript:void(0)" data-testid="link-switch-login" onclick="switchAuthTab('login')" style="color:#0284c7;font-weight:600;text-decoration:none;">Đăng nhập ngay</a>
       </div>
     </form>
 
-    <!-- FORM QUÊN MẬT KHẨU -->
+    <!-- FORM QUÊN MẬT KHẨU (KHÔNG CẦN OTP - ĐIỀN ĐÚNG SỐ ĐIỆN THOẠI ĐÃ ĐĂNG KÝ ĐỂ ĐỔI MẬT KHẨU) -->
     <form id="forgotForm" data-testid="form-forgot" style="display:none" onsubmit="handleForgotSubmit(event)">
-      <div style="margin-bottom:12px;padding:10px 12px;background:#f0f9ff;border:1.5px solid #bae6fd;border-radius:8px;font-size:12px;color:#0369a1;line-height:1.45;">
-        <i class="fa-solid fa-shield-halved"></i> Nhập Email hoặc Số điện thoại để nhận mã xác thực OTP 6 số và đặt lại mật khẩu mới.
+      <div style="background:#f0f9ff; border:1px solid #bae6fd; border-radius:8px; padding:10px 12px; margin-bottom:14px; font-size:12.5px; color:#0369a1; line-height:1.4;">
+        <i class="fa-solid fa-circle-info" style="margin-right:4px;"></i> Nhập số điện thoại đã từng đăng ký tài khoản để đặt lại mật khẩu mới trực tiếp (không cần mã OTP).
       </div>
+
       <div class="form-group">
-        <label>Email hoặc Số điện thoại đăng ký *</label>
-        <div style="display:flex;gap:6px;">
-          <input type="text" id="forgotIdentifier" data-testid="forgot-identifier" class="form-control" placeholder="Nhập Email hoặc SĐT..." required style="flex:1;">
-          <button type="button" id="btnSendForgotOtp" data-testid="btn-send-forgot-otp" class="btn" style="background:#0284c7;color:#fff;border:none;border-radius:8px;padding:0 12px;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer;" onclick="sendForgotOtp()">
-            Gửi OTP
-          </button>
+        <label>Số điện thoại tài khoản *</label>
+        <input type="tel" id="forgotPhone" data-testid="forgot-phone" class="form-control" placeholder="Ví dụ: 0908 786 168 hoặc 0905 xxx xxx" required autocomplete="tel">
+      </div>
+
+      <div class="form-group">
+        <label>Mật khẩu mới *</label>
+        <div style="position:relative;">
+          <input type="password" id="forgotNewPass" data-testid="forgot-new-pass" class="form-control" placeholder="Tối thiểu 6 ký tự..." required style="padding-right:36px;" autocomplete="new-password">
+          <span onclick="togglePasswordVisibility('forgotNewPass', this)" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);cursor:pointer;color:#94a3b8;font-size:13px;" title="Ẩn/Hiện mật khẩu">
+            <i class="fa-solid fa-eye"></i>
+          </span>
         </div>
       </div>
-      <div class="form-group" id="forgotOtpGroup" style="display:none;">
-        <label>Mã xác thực OTP (6 số) *</label>
-        <input type="text" id="forgotOtp" data-testid="forgot-otp" class="form-control" placeholder="Nhập 6 số OTP vừa nhận..." maxlength="6">
+
+      <div class="form-group">
+        <label>Xác nhận mật khẩu mới *</label>
+        <div style="position:relative;">
+          <input type="password" id="forgotConfirmPass" data-testid="forgot-confirm-pass" class="form-control" placeholder="Nhập lại mật khẩu mới..." required style="padding-right:36px;" autocomplete="new-password">
+          <span onclick="togglePasswordVisibility('forgotConfirmPass', this)" style="position:absolute;right:10px;top:50%;transform:translateY(-50%);cursor:pointer;color:#94a3b8;font-size:13px;" title="Ẩn/Hiện mật khẩu">
+            <i class="fa-solid fa-eye"></i>
+          </span>
+        </div>
       </div>
-      <div class="form-group" id="forgotNewPassGroup" style="display:none;">
-        <label>Mật khẩu mới *</label>
-        <input type="password" id="forgotNewPass" data-testid="forgot-new-pass" class="form-control" placeholder="Tối thiểu 4 ký tự...">
-      </div>
-      <div class="form-group" id="forgotConfirmPassGroup" style="display:none;">
-        <label>Xác nhận lại mật khẩu mới *</label>
-        <input type="password" id="forgotConfirmPass" data-testid="forgot-confirm-pass" class="form-control" placeholder="Nhập lại mật khẩu mới...">
-      </div>
-      <button type="submit" id="forgotSubmitBtn" data-testid="forgot-submit-btn" class="btn-card" style="display:none;background:#10b981;">
-        <i class="fa-solid fa-lock-open"></i> ĐẶT LẠI MẬT KHẨU MỚI
+
+      <button type="submit" id="forgotSubmitBtn" data-testid="forgot-submit-btn" class="btn-card" style="margin-top:6px;">
+        <i class="fa-solid fa-key"></i> Xác nhận đổi mật khẩu
       </button>
-      <div style="text-align:center;margin-top:12px;">
-        <a href="javascript:void(0)" onclick="switchAuthTab('login')" style="font-size:12.5px;color:#64748b;font-weight:700;text-decoration:none;">
-          ← Quay lại màn hình Đăng nhập
-        </a>
+
+      <div style="text-align:center;margin-top:12px;font-size:12.5px;color:#64748b;">
+        Đã nhớ mật khẩu? <a href="javascript:void(0)" onclick="switchAuthTab('login')" style="color:#0284c7;font-weight:600;text-decoration:none;">Quay lại Đăng nhập</a>
       </div>
     </form>
 
   </div>
 </div>
 
-<script th:src="@{/js/login.js(v=${v})}" src="/js/login.js"></script>
+<!-- =========================================================================
+     MODAL 1: GOOGLE ACCOUNT CHOOSER (CHUẨN GIAO DIỆN GOOGLE CHÍNH HÃNG)
+     ========================================================================= -->
+<div id="googleQuickLoginModal" class="google-chooser-overlay" style="display: none;" onclick="if(event.target===this) closeGoogleQuickLoginModal()">
+  <div class="google-chooser-card">
+    <div class="g-chooser-top">
+      <svg class="google-logo-svg" viewBox="0 0 24 24" width="28" height="28">
+        <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z"/>
+        <path fill="#34A853" d="M12 23c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.9C3.5 20.1 7.4 23 12 23z"/>
+        <path fill="#FBBC05" d="M5.3 14.8c-.2-.8-.4-1.6-.4-2.5s.2-1.7.4-2.5L1.6 7C.6 9 0 11.2 0 13.5s.6 4.5 1.6 6.5l3.7-2.9z" transform="translate(0 -1.2)"/>
+        <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.7l3.1-3.1C17.3 1.8 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"/>
+      </svg>
+      <button type="button" class="g-chooser-close-btn" onclick="closeGoogleQuickLoginModal()" title="Đóng">✕</button>
+    </div>
+
+    <div class="g-chooser-heading">
+      <h3>Chọn một tài khoản</h3>
+      <p>để tiếp tục tới <span>BBCare</span></p>
+    </div>
+
+    <!-- DANH SÁCH TÀI KHOẢN GOOGLE -->
+    <div id="googleAccountListContainer" class="google-acc-list">
+      <!-- Populated by login.js -->
+    </div>
+
+    <!-- SỬ DỤNG MỘT TÀI KHOẢN KHÁC -->
+    <div class="google-acc-row google-acc-another-row" onclick="toggleGoogleCustomLoginInput()">
+      <div class="google-acc-avatar-wrap">
+        <div class="google-acc-another-icon">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="#5f6368">
+            <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm0 3c1.66 0 3 1.34 3 3s-1.34 3-3 3-3-1.34-3-3 1.34-3 3-3zm0 14.2c-2.5 0-4.71-1.28-6-3.22.03-1.99 4-3.08 6-3.08 1.99 0 5.97 1.09 6 3.08-1.29 1.94-3.5 3.22-6 3.22z"/>
+          </svg>
+        </div>
+      </div>
+      <div class="google-acc-info">
+        <div class="google-acc-name">Sử dụng một tài khoản khác</div>
+      </div>
+    </div>
+
+    <!-- KHUNG NHẬP EMAIL TỰ DO -->
+    <div id="googleCustomLoginBox" style="display:none;" class="google-custom-box">
+      <div style="display:flex; gap:8px;">
+        <input type="email" id="googleCustomEmailInput" class="google-custom-input" placeholder="Nhập địa chỉ email...">
+        <button type="button" class="google-custom-submit" onclick="submitCustomGoogleQuickLogin()">Tiếp tục</button>
+      </div>
+    </div>
+
+    <div class="google-chooser-disclaimer">
+      Để tiếp tục, Google sẽ chia sẻ tên, địa chỉ email và tùy chọn ngôn ngữ của bạn với BBCare.
+    </div>
+  </div>
+</div>
+
+<!-- =========================================================================
+     MODAL 2: XÁC THỰC ĐĂNG KÝ TÀI KHOẢN GOOGLE THẬT (ĐỒNG BỘ FORM & SQL SERVER)
+     ========================================================================= -->
+<div id="googleRealRegisterModal" class="google-chooser-overlay" style="display: none;" onclick="if(event.target===this) closeGoogleRealRegisterModal()">
+  <div class="google-chooser-card" style="max-width: 430px;">
+    <div class="g-chooser-header">
+      <div class="g-chooser-brand">
+        <svg viewBox="0 0 24 24" width="18" height="18">
+          <path fill="#EA4335" d="M12 5c1.6 0 3 .6 4.1 1.7l3.1-3.1C17.3 1.8 14.8 1 12 1 7.4 1 3.5 3.6 1.6 7.4l3.7 2.8C6.2 7.2 8.9 5 12 5z"/>
+          <path fill="#4285F4" d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5c-.3 1.5-1.1 2.8-2.4 3.6l3.7 2.9c2.2-2 3.7-5 3.7-8.7z"/>
+          <path fill="#FBBC05" d="M5.3 14.8c-.2-.8-.4-1.6-.4-2.5s.2-1.7.4-2.5L1.6 7C.6 9 0 11.2 0 13.5s.6 4.5 1.6 6.5l3.7-2.9z" transform="translate(0 -1.2)"/>
+          <path fill="#34A853" d="M12 23c3.2 0 6-1.1 8-3l-3.7-2.9c-1.1.7-2.5 1.2-4.3 1.2-3.1 0-5.8-2.1-6.7-5l-3.7 2.9C3.5 20.1 7.4 23 12 23z"/>
+        </svg>
+        <span style="font-weight: 800; color: #0f172a;">Đăng ký bằng tài khoản Google</span>
+      </div>
+      <button type="button" class="g-chooser-close" onclick="closeGoogleRealRegisterModal()">✕</button>
+    </div>
+
+    <div style="margin-bottom: 12px;">
+      <h4 style="font-size: 16px; font-weight: 800; color: #0f172a; margin-bottom: 2px;">Liên kết tài khoản Gmail của bạn</h4>
+      <p style="font-size: 12px; color: #64748b;">Tài khoản sẽ được tạo trực tiếp trong SQL Server và tự động lưu vào danh sách đăng nhập 1 chạm</p>
+    </div>
+
+    <form id="googleRealRegPopupForm" onsubmit="submitGoogleRealRegisterForm(event)">
+      <div class="form-group">
+        <label>Địa chỉ Gmail thật *</label>
+        <input type="email" id="gRealRegEmail" class="form-control" placeholder="Ví dụ: tencuaban@gmail.com" required autocomplete="email" oninput="autoSuggestNameFromGmail(this.value)">
+      </div>
+      <div class="form-group">
+        <label>Họ và tên hiển thị *</label>
+        <input type="text" id="gRealRegName" class="form-control" placeholder="Nhập họ và tên..." required autocomplete="name">
+      </div>
+      <div class="auth-grid-row" style="margin-bottom: 12px;">
+        <div class="form-group" style="margin:0;">
+          <label>Số điện thoại *</label>
+          <input type="tel" id="gRealRegPhone" class="form-control" placeholder="0905 xxx xxx" required autocomplete="tel">
+        </div>
+        <div class="form-group" style="margin:0;">
+          <label>Địa chỉ nhận dịch vụ tại nhà *</label>
+          <input type="text" id="gRealRegAddr" class="form-control" placeholder="Số nhà, tên đường, phường/xã, quận/huyện, tỉnh/thành..." required autocomplete="street-address">
+        </div>
+      </div>
+
+      <button type="submit" id="gRealRegSubmitBtn" class="btn-card" style="background: linear-gradient(135deg, #2563eb, #1d4ed8); margin-top: 4px;">
+        <i class="fa-brands fa-google"></i> XÁC NHẬN ĐĂNG KÝ & ĐĂNG NHẬP NGAY
+      </button>
+    </form>
+  </div>
+</div>
+
+<script th:src="@{/js/login.js(v='20261112_fixed_v19')}" src="/js/login.js?v=20261112_fixed_v19"></script>
 </body>
 </html>

@@ -62,6 +62,10 @@ body {
     overflow-x: hidden;
 }
 
+button, input, select, textarea {
+    font-family: inherit;
+}
+
 /* ================= PORTAL LAYOUT ================= */
 .portal-wrapper {
     display: flex;
@@ -355,18 +359,25 @@ body {
 }
 
 .portal-content {
-    padding: 28px;
+    padding: 24px 28px;
     flex: 1;
+    width: 100%;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
 }
 
 /* ================= SECTION TABS CONTENT ================= */
 .tab-pane {
     display: none;
     animation: fadeIn 0.25s ease-in-out;
+    width: 100%;
+    box-sizing: border-box;
 }
 
 .tab-pane.active {
     display: block;
+    width: 100%;
 }
 
 /* ================= STAT CARDS GRID ================= */
@@ -1740,4 +1751,169 @@ textarea.form-control-custom {
 #tab-equipment-return:not(.active),
 .tab-pane:not(.active) {
     display: none !important;
+}
+
+/* ==========================================================================
+   THỜI KHÓA BIỂU TUẦN ĐỒNG BỘ CỦA ĐIỀU DƯỠNG TRÊN CỔNG STAFF (FULL-PAGE VIEW)
+   ========================================================================== */
+#staffSingleNurseScheduleView .nurse-fullscreen-table {
+    width: 100% !important;
+    table-layout: fixed !important;
+    border-collapse: collapse !important;
+    border-spacing: 0 !important;
+}
+
+#staffSingleNurseScheduleView .nurse-fullscreen-table th,
+#staffSingleNurseScheduleView .nurse-fullscreen-table td {
+    border: 1px solid #e2e8f0 !important;
+    box-sizing: border-box !important;
+}
+
+#staffSingleNurseScheduleView .nurse-fullscreen-table th.col-shift,
+#staffSingleNurseScheduleView .nurse-fullscreen-table td.col-shift {
+    width: 112px !important;
+    min-width: 112px !important;
+    max-width: 112px !important;
+    background: #f8fafc !important;
+    padding: 10px 6px !important;
+    vertical-align: middle !important;
+    text-align: center !important;
+    border-right: 1.5px solid #cbd5e1 !important;
+}
+
+#staffSingleNurseScheduleView .nurse-fullscreen-table th.col-day {
+    width: calc((100% - 112px) / 7) !important;
+    padding: 8px 4px !important;
+    text-align: center !important;
+    vertical-align: middle !important;
+}
+
+#staffSingleNurseScheduleView .nurse-fullscreen-table td.col-day {
+    width: calc((100% - 112px) / 7) !important;
+    vertical-align: top !important;
+    padding: 6px !important;
+    height: 92px;
+}
+
+#staffSingleNurseScheduleView .nurse-appt-card-compact {
+    background: #eff6ff;
+    border: 1.5px solid #93c5fd;
+    border-left: 4px solid #2563eb;
+    border-radius: 8px;
+    padding: 6px 8px;
+    margin-bottom: 4px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s ease;
+    box-shadow: 0 2px 5px rgba(37, 99, 235, 0.08);
+}
+
+#staffSingleNurseScheduleView .nurse-appt-card-compact:hover {
+    border-color: #2563eb;
+    background: #dbeafe;
+    box-shadow: 0 4px 10px rgba(37, 99, 235, 0.18);
+    transform: translateY(-1px);
+}
+
+#staffSingleNurseScheduleView .n-card-row-1 {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 4px;
+    margin-bottom: 3px;
+}
+
+#staffSingleNurseScheduleView .n-card-time {
+    font-size: 10.5px;
+    font-weight: 800;
+    color: #1d4ed8;
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+}
+
+#staffSingleNurseScheduleView .n-card-badge {
+    font-size: 9px;
+    font-weight: 800;
+    padding: 1px 5px;
+    border-radius: 4px;
+    line-height: 1.25;
+}
+
+#staffSingleNurseScheduleView .n-card-name {
+    font-size: 11.5px;
+    font-weight: 800;
+    color: #0f172a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.3;
+    margin-bottom: 2px;
+}
+
+#staffSingleNurseScheduleView .n-card-sub {
+    font-size: 10px;
+    color: #334155;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.25;
+}
+
+#staffSingleNurseScheduleView .n-card-loc {
+    font-size: 9.5px;
+    color: #475569;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    line-height: 1.25;
+    margin-top: 3px;
+    padding-top: 3px;
+    border-top: 1px dashed #bfdbfe;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+#staffSingleNurseScheduleView .nurse-busy-card-compact {
+    background: #fff7ed;
+    border: 1.5px solid #fdba74;
+    border-left: 4px solid #f97316;
+    border-radius: 8px;
+    padding: 6px 8px;
+    margin-bottom: 4px;
+    text-align: left;
+    transition: all 0.15s ease;
+}
+
+#staffSingleNurseScheduleView .nurse-busy-card-compact:hover {
+    border-color: #ea580c;
+    background: #ffedd5;
+}
+
+#staffSingleNurseScheduleView .full-grid-slot.free {
+    width: 100%;
+    min-height: 76px;
+    height: 100%;
+    background: #f0fdf4;
+    border: 1.5px dashed #86efac;
+    border-radius: 8px;
+    color: #15803d;
+    font-size: 12.5px;
+    font-weight: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    box-sizing: border-box;
+}
+
+#staffSingleNurseScheduleView .full-grid-slot.free:hover {
+    background: #dcfce7;
+    border-color: #22c55e;
+    color: #166534;
+    transform: translateY(-1px);
 }
