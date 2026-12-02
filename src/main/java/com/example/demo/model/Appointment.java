@@ -62,8 +62,19 @@ public class Appointment {
 
     private Integer shiftCount; // Số lượng buổi trực
 
-    @Column(length = 2000)
+    @Column(columnDefinition = "NVARCHAR(MAX)")
     private String scheduleDaysJson; // Chi tiết từng ngày trực trong gói
+
+    @Column(columnDefinition = "NVARCHAR(MAX)")
+    private String changeShiftRequestJson; // JSON lưu yêu cầu đề xuất đổi ca từ khách hàng
+
+    public String getChangeShiftRequestJson() {
+        return changeShiftRequestJson;
+    }
+
+    public void setChangeShiftRequestJson(String changeShiftRequestJson) {
+        this.changeShiftRequestJson = changeShiftRequestJson;
+    }
 
     // Đánh giá sau khi hoàn thành ca
     private Double rating;
@@ -83,19 +94,6 @@ public class Appointment {
             this.createdAt = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
         }
     }
-
-    // CÁC TRƯỜNG KẾT QUẢ KHÁM (Hồ sơ ca trực EHR)
-    @Column(length = 50)
-    private String bloodPressure;
-
-    @Column(length = 30)
-    private String spo2;
-
-    @Column(length = 30)
-    private String heartRate;
-
-    @Column(length = 500)
-    private String nurseNotes;
 
     // CÁC TRƯỜNG XỬ LÝ HỦY CA
     @Column(length = 500, columnDefinition = "NVARCHAR(500)")
@@ -215,18 +213,6 @@ public class Appointment {
 
     public String getReviewDate() { return reviewDate; }
     public void setReviewDate(String reviewDate) { this.reviewDate = reviewDate; }
-
-    public String getBloodPressure() { return bloodPressure; }
-    public void setBloodPressure(String bloodPressure) { this.bloodPressure = bloodPressure; }
-
-    public String getSpo2() { return spo2; }
-    public void setSpo2(String spo2) { this.spo2 = spo2; }
-
-    public String getHeartRate() { return heartRate; }
-    public void setHeartRate(String heartRate) { this.heartRate = heartRate; }
-
-    public String getNurseNotes() { return nurseNotes; }
-    public void setNurseNotes(String nurseNotes) { this.nurseNotes = nurseNotes; }
 
     public String getNurseCancelReason() { return nurseCancelReason; }
     public void setNurseCancelReason(String nurseCancelReason) { this.nurseCancelReason = nurseCancelReason; }

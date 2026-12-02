@@ -58,6 +58,10 @@ public class DataInitializer implements CommandLineRunner {
             jdbcTemplate.execute("ALTER TABLE appointments ALTER COLUMN refund_note NVARCHAR(500)");
             jdbcTemplate.execute("ALTER TABLE appointments ALTER COLUMN nurse_cancel_reason NVARCHAR(500)");
             jdbcTemplate.execute("ALTER TABLE appointments ALTER COLUMN staff_cancel_note NVARCHAR(500)");
+            jdbcTemplate.execute("ALTER TABLE appointments ALTER COLUMN schedule_days_json NVARCHAR(MAX)");
+            jdbcTemplate.execute("ALTER TABLE appointments ALTER COLUMN change_shift_request_json NVARCHAR(MAX)");
+            jdbcTemplate.execute("ALTER TABLE chat_messages ALTER COLUMN schedule_payload NVARCHAR(MAX)");
+            jdbcTemplate.execute("ALTER TABLE chat_messages ALTER COLUMN message NVARCHAR(MAX)");
 
             // Khôi phục các chuỗi bị lỗi dấu ? sang tiếng Việt chuẩn
             jdbcTemplate.execute("UPDATE appointments SET refund_bank_name = N'Chờ khách cung cấp' WHERE refund_bank_name LIKE '%Ch?%'");
@@ -159,10 +163,16 @@ public class DataInitializer implements CommandLineRunner {
                     userRepository.save(u);
                 }
             });
-            userRepository.findAll().forEach(u -> {
-                if (u.getEmail() != null && u.getEmail().toLowerCase().contains("bao") && u.getFullName() != null && (u.getFullName().contains("?") || u.getFullName().equalsIgnoreCase("Dinh Gia B?o") || u.getFullName().equalsIgnoreCase("Dinh GIA B?O"))) {
+            userRepository.findByEmail("bao@bbcare.vn").ifPresent(u -> {
+                if (u.getFullName() == null || u.getFullName().contains("?")) {
+                    u.setFullName("ĐD. Đặng Quốc Bảo");
+                    userRepository.save(u);
+                }
+            });
+            userRepository.findByEmail("bao2006dna@gmail.com").ifPresent(u -> {
+                if (u.getFullName() == null || u.getFullName().contains("?") || u.getFullName().equalsIgnoreCase("Dinh Gia B?o")) {
                     u.setFullName("Đinh Gia Bảo");
-                    u.setAddress("Đà Nẵng");
+                    u.setAddress("Lô 02-B2-05 Hoàng Trung Thông, Q. Liên Chiểu, Đà Nẵng");
                     userRepository.save(u);
                 }
             });
@@ -178,32 +188,14 @@ public class DataInitializer implements CommandLineRunner {
             new Nurse("quan", "DD04", "BS. Lê Hoàng Quân", "Phục Hồi Chức Năng & Vật Lý Trị Liệu", "Sơn Trà & Ngũ Hành Sơn", "0905 444 555", "https://images.unsplash.com/photo-1537368910025-700350fe46c7?auto=format&fit=crop&q=80&w=300", 4.9, 110, "ACTIVE"),
             new Nurse("ha", "DD05", "ĐD. Phạm Thanh Hà", "Hồi Sức Cấp Cứu & Trực Đêm Oxy", "Liên Chiểu & Cẩm Lệ", "0905 555 666", "https://images.unsplash.com/photo-1582750433449-648ed127bb54?auto=format&fit=crop&q=80&w=300", 4.8, 82, "ACTIVE"),
             new Nurse("thao", "DD06", "ĐD. Hoàng Thu Thảo", "Chăm Sóc Người Già & Hộ Lý Tại Chỗ", "Ngũ Hành Sơn & Sơn Trà", "0905 666 777", "https://images.unsplash.com/photo-1551836022-d5d88e9218df?auto=format&fit=crop&q=80&w=300", 4.9, 78, "ACTIVE"),
-            new Nurse("bao", "DD07", "ĐD. Đặng Quốc Bảo", "Điều Dưỡng Ngoại Viện & Cấp Cứu Ban Đêm", "Cẩm Lệ & Hải Châu", "0905 777 888", "https://images.unsplash.com/photo-1579684385127-1ef15d508118?auto=format&fit=crop&q=80&w=300", 4.8, 104, "ACTIVE"),
-            new Nurse("hong", "DD08", "ĐD. Nguyễn Thị Ánh Hồng", "Hồi Sức Cấp Cứu & Chăm Sóc Người Cao Tuổi", "Liên Chiểu & Hải Châu", "0905 678 899", "anhhong.nurse@bbcare.vn", "https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&q=80&w=300", 5.0, 156, "ACTIVE")
+            new Nurse("bao", "DD07", "ĐD. Đặng Quốc Bảo", "Điều Dưỡng Ngoại Viện & Cấp Cứu Ban Đêm", "Cẩm Lệ & Hải Châu", "0905 777 888", "/images/nurses/nurse_bao.jpg", 4.8, 104, "ACTIVE"),
+            new Nurse("hong", "DD08", "ĐD. Nguyễn Thị Ánh Hồng", "Hồi Sức Cấp Cứu & Chăm Sóc Người Cao Tuổi", "Liên Chiểu & Hải Châu", "0905 678 899", "anhhong.nurse@bbcare.vn", "/images/nurses/nurse_hong.jpg", 5.0, 156, "ACTIVE")
         );
         for (Nurse dn : defaultNurses) {
             if (!nurseRepository.existsById(dn.getId())) {
                 nurseRepository.save(dn);
-            } else {
-                nurseRepository.findById(dn.getId()).ifPresent(n -> {
-                    n.setFullName(dn.getFullName());
-                    n.setSpecialty(dn.getSpecialty());
-                    n.setPhone(dn.getPhone());
-                    nurseRepository.save(n);
-                });
             }
         }
-        nurseRepository.findById("hong").ifPresent(n -> {
-            n.setFullName("ĐD. Nguyễn Thị Ánh Hồng");
-            n.setSpecialty("Hồi Sức Cấp Cứu & Chăm Sóc Người Cao Tuổi");
-            n.setPhone("0905 678 899");
-            n.setAvatar("https://images.unsplash.com/photo-1559839734-2b71ea197ec2?auto=format&fit=crop&q=80&w=300");
-            nurseRepository.save(n);
-        });
-        nurseRepository.findById("lan").ifPresent(n -> {
-            n.setAvatar("https://images.unsplash.com/photo-1584515979956-d9f6e5d09982?auto=format&fit=crop&q=80&w=300");
-            nurseRepository.save(n);
-        });
         System.out.println(">> Đã kiểm tra và đồng bộ đầy đủ 8 Điều dưỡng (bao gồm ĐD. Nguyễn Thị Ánh Hồng) vào SQL Server!");
 
         // 3. Tự động khởi tạo danh mục Thiết bị y tế trong kho (Sử dụng đúng ảnh thực tế đã upload từ staff)
@@ -297,9 +289,6 @@ public class DataInitializer implements CommandLineRunner {
         if (appointmentRepository.findAllByCode("APP-101").isEmpty()) {
             Appointment an1 = new Appointment("APP-101", "Nguyễn Văn An", "0908 786 168", "Lô 02-B2-05 Hoàng Trung Thông, Q. Liên Chiểu, TP. Đà Nẵng", "Thay băng & Rửa vết thương mổ", quan, "2026-10-10", "08:00 - 10:00 (Sáng)", "completed", "Rửa vết mổ vô trùng, thay băng sạch sẽ", 250000.0);
             an1.setUser(cust);
-            an1.setBloodPressure("120/80 mmHg");
-            an1.setHeartRate("75");
-            an1.setSpo2("98");
             an1.setRating(5.0);
             an1.setReview("Điều dưỡng thao tác vô khuẩn rất chuẩn, vết mổ khô ráo mau lành.");
             appointmentRepository.save(an1);
@@ -317,9 +306,6 @@ public class DataInitializer implements CommandLineRunner {
         if (appointmentRepository.findAllByCode("#BK-9481").isEmpty()) {
             Appointment an3 = new Appointment("#BK-9481", "Nguyễn Văn An", "0908 786 168", "Lô 02-B2-05 Hoàng Trung Thông, Q. Liên Chiểu, TP. Đà Nẵng", "Chăm sóc y tế tại nhà & theo dõi sức khỏe", hong, "2026-10-28", "07:00 – 12:00", "completed", "Theo dõi chỉ số sinh hiệu định kỳ", 400000.0);
             an3.setUser(cust);
-            an3.setBloodPressure("120/80 mmHg");
-            an3.setHeartRate("76");
-            an3.setSpo2("99");
             appointmentRepository.save(an3);
         }
 

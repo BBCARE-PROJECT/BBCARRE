@@ -30,7 +30,7 @@ public class User {
     private String role; // 'CUSTOMER', 'STAFF', 'NURSE', 'ADMIN'
 
     @Column(nullable = false)
-    private Boolean isVerified = false; // Trạng thái xác thực email OTP
+    private Boolean isVerified = true; // Trực tiếp kích hoạt tài khoản ngay khi đăng ký (không bắt buộc OTP)
 
     @Column(length = 10)
     private String otpCode; // Mã OTP 6 số gửi qua Gmail

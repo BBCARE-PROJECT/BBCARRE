@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 
 @RestController
 @RequestMapping("/api/appointments")
@@ -47,7 +48,27 @@ public class AppointmentApiController {
 
         return appointmentRepository.findAll().stream()
                 .filter(a -> {
-                    String pName = (a.getPatientName() != null ? a.getPatientName().toLowerCase() : "");
+                    String st = (a.getStatus() != null ? a.getStatus().trim().toLowerCase() : "");
+                    // Giữ lại các ca pending (vừa đặt chờ điều dưỡng tiếp nhận) và ca confirmed, completed
+                    if ("rejected".equals(st) || "cancelled".equals(st) || "cancel".equals(st) || "da_huy".equals(st)) {
+                        return false;
+                    }
+                    if (a.getScheduleDaysJson() != null && !a.getScheduleDaysJson().isBlank()) {
+                        try {
+                            com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+                            java.util.List<java.util.Map<String, Object>> days = mapper.readValue(a.getScheduleDaysJson(), java.util.List.class);
+                            if (days != null && !days.isEmpty()) {
+                                boolean hasActive = days.stream().anyMatch(d -> {
+                                    String dst = (String) d.get("status");
+                                    String rst = (String) d.get("refundStatus");
+                                    if (dst != null && (dst.equalsIgnoreCase("cancelled") || dst.equalsIgnoreCase("da_huy") || dst.equalsIgnoreCase("compensated") || dst.equalsIgnoreCase("refunded"))) return false;
+                                    if ("REFUNDED".equalsIgnoreCase(rst)) return false;
+                                    return true;
+                                });
+                                if (!hasActive) return false;
+                            }
+                        } catch (Exception ignored) {}
+                    }
                     String pPhone = (a.getPatientPhone() != null ? a.getPatientPhone().replaceAll("[^0-9]", "") : "");
                     String aEmail = (a.getUser() != null && a.getUser().getEmail() != null) ? a.getUser().getEmail().toLowerCase() : "";
                     String aCode = (a.getCode() != null ? a.getCode().replace("#", "").trim().toUpperCase() : "");
@@ -57,19 +78,22 @@ public class AppointmentApiController {
                                ("0908786168".equals(pPhone)) ||
                                (aEmail.equals("khachhang@gmail.com") || aEmail.equals("nguyenvanan@gmail.com"));
                     } else {
-                        // Khách hàng khác: loại trừ ca của Nguyễn Văn An
-                        if (pName.contains("nguyễn văn an") || pName.contains("nguyen van an")) return false;
-                        if ("0908786168".equals(pPhone) && aEmail.isBlank()) return false;
-                        if ("APP-101".equals(aCode) || "APP-102".equals(aCode) || "BK-8821".equals(aCode)) return false;
-
-                        // 1. Khớp theo User ID
+                        // 1. Khớp chính xác theo User ID hoặc Email của tài khoản đang đăng nhập
                         if (userId != null && a.getUser() != null && a.getUser().getId().equals(userId)) return true;
-                        // 2. Khớp theo Email
                         if (targetEmail != null && !targetEmail.isBlank() && aEmail.equals(targetEmail)) return true;
-                        // 3. Khớp theo SĐT tài khoản
-                        if (!userPhone.isBlank() && !"0908786168".equals(userPhone) && pPhone.equals(userPhone)) return true;
-                        // 4. Khớp theo SĐT tham số truyền lên
-                        if (!targetPhone.isBlank() && !"0908786168".equals(targetPhone) && pPhone.equals(targetPhone)) return true;
+
+                        // 2. Loại trừ các ca demo mẫu của tài khoản khachhang@gmail.com (Nguyễn Văn An)
+                        if ("khachhang@gmail.com".equals(aEmail) || "nguyenvanan@gmail.com".equals(aEmail)) return false;
+                        if ("0908786168".equals(pPhone) && aEmail.isBlank()) return false;
+                        if ("APP-101".equals(aCode) || "APP-102".equals(aCode) || "BK-8821".equals(aCode)
+                                || "BK-8819".equals(aCode) || "BK-8825".equals(aCode)
+                                || "BK-9481".equals(aCode) || "BK-9520".equals(aCode) || "BK-9650".equals(aCode)) return false;
+
+                        // 3. Khớp theo SĐT tài khoản hoặc SĐT truyền lên (nếu bản ghi chưa gắn user khác)
+                        if (aEmail.isBlank()) {
+                            if (!userPhone.isBlank() && !"0908786168".equals(userPhone) && pPhone.equals(userPhone)) return true;
+                            if (!targetPhone.isBlank() && !"0908786168".equals(targetPhone) && pPhone.equals(targetPhone)) return true;
+                        }
 
                         return false;
                     }
@@ -81,6 +105,26 @@ public class AppointmentApiController {
     @GetMapping
     public List<Appointment> getAllAppointments() {
         return appointmentService.getAllAppointments();
+    }
+
+    // Lấy chi tiết một lịch hẹn theo ID hoặc Mã ca (#BK-xxxx)
+    @GetMapping("/{id}")
+    public ResponseEntity<?> getAppointmentById(@PathVariable String id) {
+        try {
+            Long numId = Long.parseLong(id);
+            Optional<Appointment> opt = appointmentRepository.findById(numId);
+            if (opt.isPresent()) return ResponseEntity.ok(opt.get());
+        } catch (Exception ignored) {}
+
+        String cleanCode = id != null ? id.replace("#", "").trim().toLowerCase() : "";
+        List<Appointment> all = appointmentRepository.findAll();
+        for (Appointment a : all) {
+            String aCode = a.getCode() != null ? a.getCode().replace("#", "").trim().toLowerCase() : "";
+            if (!aCode.isEmpty() && aCode.equals(cleanCode)) {
+                return ResponseEntity.ok(a);
+            }
+        }
+        return ResponseEntity.notFound().build();
     }
 
     // Lấy lịch hẹn theo ngày
@@ -97,8 +141,12 @@ public class AppointmentApiController {
 
     // Y ta bam xac nhan va gui lich chinh thuc cho ca hen
     @PostMapping("/{id}/confirm-schedule")
-    public ResponseEntity<?> confirmOfficialSchedule(@PathVariable Long id, @RequestBody Map<String, Object> payload) {
+    public ResponseEntity<?> confirmOfficialSchedule(@PathVariable String id, @RequestBody Map<String, Object> payload) {
         try {
+            Long numericId = null;
+            try {
+                numericId = Long.parseLong(id);
+            } catch (Exception ignored) {}
             String scheduleDaysJson = (String) payload.getOrDefault("scheduleDaysJson", "");
             String nurseNotes = (String) payload.getOrDefault("nurseNotes", "Điều dưỡng đã xác nhận lịch trực chính thức");
             String nurseName = (String) payload.getOrDefault("nurseName", "ĐD. Nguyễn Thị Ánh Hồng");
@@ -110,7 +158,7 @@ public class AppointmentApiController {
             String serviceName = (String) payload.get("serviceName");
             Double price = payload.get("price") != null ? Double.valueOf(payload.get("price").toString()) : null;
 
-            Appointment updated = appointmentService.confirmOfficialSchedule(id, scheduleDaysJson, nurseNotes, nurseId, code, patientName, patientPhone, patientAddress, serviceName, price);
+            Appointment updated = appointmentService.confirmOfficialSchedule(numericId, scheduleDaysJson, nurseNotes, nurseId, code, patientName, patientPhone, patientAddress, serviceName, price);
             String customerPhone = updated.getPatientPhone() != null ? updated.getPatientPhone() : "0908786168";
             String msg = "ĐIỀU DƯỠNG ĐÃ GỬI LỊCH CHÍNH THỨC: Ca hẹn " + updated.getCode() + " đã được xác nhận. Quý khách vui lòng kiểm tra trong Hồ Sơ Đặt Ca.";
             chatMessageService.sendMessage("NURSE", nurseName, "", nurseId, customerPhone, msg, "OFFICIAL_SCHEDULE", scheduleDaysJson, updated.getId());
@@ -156,14 +204,21 @@ public class AppointmentApiController {
     // API Gán / Đổi Điều dưỡng cho từng buổi lẻ trong gói lịch hẹn (Phục vụ Staff & Y tá nhận ca lẻ)
     @PostMapping("/{id}/assign-day-nurse")
     public ResponseEntity<?> assignDayNurse(
-            @PathVariable Long id,
+            @PathVariable String id,
             @RequestBody Map<String, Object> payload) {
         try {
+            Long numericId = null;
+            String code = null;
+            try {
+                numericId = Long.parseLong(id);
+            } catch (Exception e) {
+                code = id;
+            }
             String targetDate = (String) payload.get("date");
             String nurseId = (String) payload.get("nurseId");
             String scheduleDaysJson = (String) payload.get("scheduleDaysJson");
 
-            Appointment updated = appointmentService.assignDayNurse(id, targetDate, nurseId, scheduleDaysJson);
+            Appointment updated = appointmentService.assignDayNurse(numericId, code, targetDate, nurseId, scheduleDaysJson);
             return ResponseEntity.ok(Map.of(
                     "status", "success",
                     "message", "Đã cập nhật điều dưỡng phụ trách buổi trực thành công!",
@@ -183,7 +238,7 @@ public class AppointmentApiController {
         try {
             String phone = (String) payload.get("patientPhone");
             String nurseId = (String) payload.get("nurseId");
-            if ("none".equalsIgnoreCase(nurseId) || "".equals(nurseId)) nurseId = null;
+            if ("none".equalsIgnoreCase(nurseId) || "auto".equalsIgnoreCase(nurseId) || "".equals(nurseId)) nurseId = null;
             String date = (String) payload.get("appointmentDate");
             String timeSlot = (String) payload.get("timeSlot");
             String scheduleDaysJson = (String) payload.get("scheduleDaysJson");
@@ -221,7 +276,7 @@ public class AppointmentApiController {
             String address = (String) payload.getOrDefault("address", "Đà Nẵng");
             String serviceType = (String) payload.getOrDefault("serviceType", "Chăm sóc y tế tại nhà");
             String nurseId = (String) payload.get("nurseId");
-            if ("none".equalsIgnoreCase(nurseId) || "".equals(nurseId)) nurseId = null;
+            if ("none".equalsIgnoreCase(nurseId) || "auto".equalsIgnoreCase(nurseId) || "".equals(nurseId)) nurseId = null;
             String date = (String) payload.getOrDefault("appointmentDate", java.time.LocalDate.now().toString());
             String timeSlot = (String) payload.getOrDefault("timeSlot", "07:00 - 12:00");
             String status = (String) payload.getOrDefault("status", "pending");
@@ -295,28 +350,68 @@ public class AppointmentApiController {
         try {
             String code = (String) payload.getOrDefault("code", "");
             Appointment apt = appointmentRepository.findAllByCode(code).stream().findFirst().orElse(null);
+            String reqNurseId = payload.get("nurseId") != null ? payload.get("nurseId").toString() : "";
+            boolean isAutoMode = "auto".equalsIgnoreCase(reqNurseId) || "none".equalsIgnoreCase(reqNurseId);
+            String scheduleDaysJson = payload.get("scheduleDaysJson") != null ? payload.get("scheduleDaysJson").toString() : (apt != null ? apt.getScheduleDaysJson() : "");
+            String newDate = payload.get("appointmentDate") != null ? payload.get("appointmentDate").toString() : (apt != null ? apt.getAppointmentDate() : java.time.LocalDate.now().toString());
+            String newSlot = payload.get("timeSlot") != null ? payload.get("timeSlot").toString() : (apt != null ? apt.getTimeSlot() : "07:00 - 09:00");
+            String desiredStatus = (String) payload.getOrDefault("status", "confirmed");
+
             if (apt != null) {
-                apt.setStatus("confirmed");
-                String reqNurseId = payload.get("nurseId") != null ? payload.get("nurseId").toString() : "";
-                boolean isAutoMode = "auto".equalsIgnoreCase(reqNurseId) || "none".equalsIgnoreCase(reqNurseId);
+                // Kiểm tra xung đột trước khi xác nhận chốt lịch
+                if (!isAutoMode && !reqNurseId.isBlank()) {
+                    String targetNurse = reqNurseId;
+                    String conflict = appointmentService.checkAppointmentConflict(apt.getPatientPhone(), targetNurse, newDate, newSlot, scheduleDaysJson, apt.getCode());
+                    if (conflict != null) {
+                        return ResponseEntity.badRequest().body(Map.of("status", "conflict", "message", conflict));
+                    }
+                }
+
+                apt.setStatus(desiredStatus);
+                if (newDate != null && !newDate.isBlank()) apt.setAppointmentDate(newDate);
+                if (newSlot != null && !newSlot.isBlank()) apt.setTimeSlot(newSlot);
                 if (!reqNurseId.isEmpty() && !isAutoMode) {
                     Nurse n = appointmentService.getNurseByIdOrAny(reqNurseId);
                     if (n != null) apt.setNurse(n);
+                } else if (isAutoMode) {
+                    apt.setNurse(null);
+                    if (!"confirmed".equalsIgnoreCase(desiredStatus)) {
+                        apt.setStatus("pending");
+                    }
                 }
-                if (apt.getNurse() == null && !isAutoMode) {
-                    Nurse hong = appointmentService.getNurseByIdOrAny("hong");
-                    if (hong != null) apt.setNurse(hong);
+                if (scheduleDaysJson != null && !scheduleDaysJson.isBlank()) {
+                    apt.setScheduleDaysJson(scheduleDaysJson);
                 }
-                if (isAutoMode && apt.getNurse() == null) {
-                    apt.setStatus("pending");
+                String reqReason = (String) payload.getOrDefault("reason", "");
+                if (reqReason != null && !reqReason.isBlank()) {
+                    apt.setReason(reqReason.trim());
                 }
-                if (payload.get("scheduleDaysJson") != null) {
-                    apt.setScheduleDaysJson(payload.get("scheduleDaysJson").toString());
+                String userEmail = (String) payload.get("userEmail");
+                if (userEmail != null && !userEmail.isBlank() && (apt.getUser() == null || !userEmail.equalsIgnoreCase(apt.getUser().getEmail()))) {
+                    userRepository.findByEmail(userEmail.trim().toLowerCase()).ifPresent(apt::setUser);
                 }
                 Appointment saved = appointmentRepository.save(apt);
                 return ResponseEntity.ok(Map.of("status", "success", "message", "Đã chốt ca hẹn thành công!", "appointment", saved));
+            } else {
+                // Ca chưa có trong CSDL SQL Server -> Tự động khởi tạo ngay lập tức để không bao giờ bị mất dữ liệu
+                String patientName = (String) payload.getOrDefault("patientName", "Khách hàng BBCare");
+                String phone = (String) payload.getOrDefault("patientPhone", "0905 123 456");
+                String address = (String) payload.getOrDefault("address", "Đà Nẵng");
+                String serviceType = (String) payload.getOrDefault("serviceType", "Chăm sóc y tế tại nhà");
+                Double amount = payload.get("totalAmount") != null ? Double.valueOf(payload.get("totalAmount").toString()) : 340000.0;
+                Integer shiftCount = payload.get("shiftCount") != null ? Integer.valueOf(payload.get("shiftCount").toString()) : 1;
+                Double pricePerShift = payload.get("pricePerShift") != null ? Double.valueOf(payload.get("pricePerShift").toString()) : null;
+
+                String finalNurseId = isAutoMode ? null : reqNurseId;
+                String reqReasonNew = (String) payload.getOrDefault("reason", "Chăm sóc sức khỏe tại nhà");
+                apt = appointmentService.createAppointment(code, patientName, phone, address, serviceType, finalNurseId, newDate, newSlot, desiredStatus, amount, null, null, reqReasonNew, scheduleDaysJson, shiftCount, pricePerShift);
+                String userEmail = (String) payload.get("userEmail");
+                if (userEmail != null && !userEmail.isBlank()) {
+                    userRepository.findByEmail(userEmail.trim().toLowerCase()).ifPresent(apt::setUser);
+                    appointmentRepository.save(apt);
+                }
+                return ResponseEntity.ok(Map.of("status", "success", "message", "Đã khởi tạo và chốt ca hẹn thành công!", "appointment", apt));
             }
-            return ResponseEntity.ok(Map.of("status", "not_found", "message", "Không tìm thấy ca hẹn trong SQL"));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("status", "error", "message", e.getMessage()));
         }
@@ -339,8 +434,13 @@ public class AppointmentApiController {
             String refundAccountNumber = (String) payload.get("refundAccountNumber");
             String refundAccountHolder = (String) payload.get("refundAccountHolder");
             String refundQrImage = (String) payload.get("refundQrImage");
+            String cancelType = (String) payload.getOrDefault("cancelType", "FULL_PACKAGE");
+            String scheduleDaysJson = payload.get("scheduleDaysJson") != null ? payload.get("scheduleDaysJson").toString() : null;
 
-            Appointment updated = appointmentService.cancelAppointmentByCode(code, reason, refundAmount, refundBankName, refundAccountNumber, refundAccountHolder, refundQrImage);
+            String requesterName = (String) payload.get("requesterName");
+            String userEmail = (String) payload.get("userEmail");
+
+            Appointment updated = appointmentService.cancelAppointmentByCode(code, reason, refundAmount, refundBankName, refundAccountNumber, refundAccountHolder, refundQrImage, cancelType, scheduleDaysJson, requesterName, userEmail);
             if (updated != null) {
                 return ResponseEntity.ok(Map.of("status", "success", "message", "Đã hủy ca trực thành công!", "appointment", updated));
             }
@@ -384,14 +484,19 @@ public class AppointmentApiController {
 
     // Cập nhật thông tin ca trực theo mã lịch (#BK-...)
     @PostMapping("/update-by-code")
-    public ResponseEntity<?> updateAppointmentByCode(@RequestBody Map<String, String> payload) {
+    public ResponseEntity<?> updateAppointmentByCode(@RequestBody Map<String, Object> payload) {
         try {
-            String code = payload.get("code");
-            String newDate = payload.get("newDate");
-            String newSlot = payload.get("newSlot");
-            String address = payload.get("address");
-            String notes = payload.get("notes");
-            Appointment updated = appointmentService.updateAppointmentByCode(code, newDate, newSlot, address, notes);
+            String code = (String) payload.get("code");
+            String newDate = (String) payload.get("newDate");
+            String newSlot = (String) payload.get("newSlot");
+            String address = (String) payload.get("address");
+            String notes = (String) payload.get("notes");
+            String status = (String) payload.get("status");
+            String scheduleDaysJson = payload.get("scheduleDaysJson") != null ? payload.get("scheduleDaysJson").toString() : null;
+            boolean hasChangeShiftKey = payload.containsKey("changeShiftRequestJson");
+            String changeShiftRequestJson = payload.get("changeShiftRequestJson") != null ? payload.get("changeShiftRequestJson").toString() : null;
+
+            Appointment updated = appointmentService.updateAppointmentByCode(code, newDate, newSlot, address, notes, scheduleDaysJson, changeShiftRequestJson, status, hasChangeShiftKey);
             if (updated != null) {
                 return ResponseEntity.ok(Map.of("status", "success", "message", "Đã cập nhật ca trực thành công!", "appointment", updated));
             }
@@ -401,12 +506,40 @@ public class AppointmentApiController {
         }
     }
 
-    // Xóa sạch toàn bộ lịch sử ca trực (Clear all) để đặt lại từ đầu
+    // Xóa sạch toàn bộ lịch sử ca trực (Clear all) và nạp lại dữ liệu chuẩn mẫu không xung đột
     @DeleteMapping("/clear-all")
     public ResponseEntity<?> clearAllAppointments() {
         try {
-            appointmentRepository.deleteAll();
-            return ResponseEntity.ok(Map.of("status", "success", "message", "Đã xóa toàn bộ lịch sử ca hẹn thành công!"));
+            appointmentService.seedDefaultAppointments();
+            return ResponseEntity.ok(Map.of("status", "success", "message", "Đã dọn dẹp và khôi phục dữ liệu ca hẹn chuẩn mẫu thành công!"));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("status", "error", "message", e.getMessage()));
+        }
+    }
+
+    // Xóa ca hẹn đơn lẻ theo ID (dành cho nút [✕] xóa ca đã kết thúc/hủy)
+    @DeleteMapping("/{id}")
+    public ResponseEntity<?> deleteAppointmentById(@PathVariable Long id) {
+        try {
+            boolean deleted = appointmentService.deleteAppointment(id);
+            if (deleted) {
+                return ResponseEntity.ok(Map.of("status", "success", "message", "Đã xóa ca hẹn #" + id + " thành công!"));
+            }
+            return ResponseEntity.status(404).body(Map.of("status", "not_found", "message", "Không tìm thấy ca hẹn #" + id));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("status", "error", "message", e.getMessage()));
+        }
+    }
+
+    // Xóa ca hẹn đơn lẻ theo mã (#BK-...)
+    @DeleteMapping("/code/{code}")
+    public ResponseEntity<?> deleteAppointmentByCode(@PathVariable String code) {
+        try {
+            boolean deleted = appointmentService.deleteAppointmentByCode(code);
+            if (deleted) {
+                return ResponseEntity.ok(Map.of("status", "success", "message", "Đã xóa ca hẹn " + code + " thành công!"));
+            }
+            return ResponseEntity.status(404).body(Map.of("status", "not_found", "message", "Không tìm thấy ca hẹn " + code));
         } catch (Exception e) {
             return ResponseEntity.badRequest().body(Map.of("status", "error", "message", e.getMessage()));
         }

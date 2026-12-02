@@ -29,13 +29,13 @@ public class ChatMessage {
 
     private Long appointmentId; // ID lịch hẹn (nếu đã tạo ca)
 
-    @Column(nullable = false, length = 2000)
+    @Column(columnDefinition = "NVARCHAR(MAX)", nullable = false)
     private String message;
 
     @Column(nullable = false, length = 30)
     private String messageType; // 'TEXT', 'SYSTEM_PROPOSAL', 'OFFICIAL_SCHEDULE'
 
-    @Column(length = 2000)
+    @Column(columnDefinition = "NVARCHAR(MAX)")
     private String schedulePayload; // Dữ liệu lịch hẹn dạng JSON (nếu là OFFICIAL_SCHEDULE)
 
     @Column(nullable = false, length = 30)
