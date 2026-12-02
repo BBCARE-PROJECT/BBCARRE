@@ -35,6 +35,30 @@ public class NurseService {
         return nurseRepository.findById(id);
     }
 
+    public Optional<Nurse> updateNurseProfile(String id, Map<String, Object> payload) {
+        if (id == null || id.trim().isEmpty()) return Optional.empty();
+        String cleanId = id.trim().toLowerCase();
+        Nurse nurse = nurseRepository.findById(cleanId).orElseGet(() -> {
+            Nurse n = new Nurse();
+            n.setId(cleanId);
+            n.setCode("DD-" + String.format("%04d", Math.abs(cleanId.hashCode() % 9000) + 1000));
+            n.setRatingAvg(5.0);
+            n.setReviewsCount(1);
+            n.setStatus("ACTIVE");
+            n.setAvatar("/images/nurses/nurse_hong.jpg");
+            return n;
+        });
+        if (payload.get("fullName") instanceof String fn && !fn.isBlank()) nurse.setFullName(fn.trim());
+        if (payload.get("code") instanceof String cd && !cd.isBlank()) nurse.setCode(cd.trim());
+        if (payload.get("phone") instanceof String ph && !ph.isBlank()) nurse.setPhone(ph.trim());
+        if (payload.get("email") instanceof String em && !em.isBlank()) nurse.setEmail(em.trim());
+        if (payload.get("specialty") instanceof String sp && !sp.isBlank()) nurse.setSpecialty(sp.trim());
+        if (payload.get("district") instanceof String dt && !dt.isBlank()) nurse.setDistrict(dt.trim());
+        if (payload.get("avatar") instanceof String av && !av.isBlank()) nurse.setAvatar(av.trim());
+        nurse.setStatus("ACTIVE");
+        return Optional.of(nurseRepository.save(nurse));
+    }
+
     public List<Nurse> searchNursesByName(String query) {
         if (query == null || query.trim().isEmpty()) {
             return nurseRepository.findAll();
@@ -105,37 +129,66 @@ public class NurseService {
         if (shiftSlotStr == null || shiftSlotStr.isBlank()) {
             return new int[]{7 * 60, 12 * 60};
         }
-        String s = shiftSlotStr.toLowerCase();
-        Matcher m = Pattern.compile("(\\d{1,2}:\\d{2})\\s*[-–—~tođến]+\\s*(\\d{1,2}:\\d{2})").matcher(s);
-        if (m.find()) {
-            int st = parseMinutes(m.group(1), 7 * 60);
-            int et = parseMinutes(m.group(2), 12 * 60);
+        String s = shiftSlotStr.trim().toLowerCase()
+                .replace("\\u2013", "-")
+                .replace("\\u2014", "-")
+                .replace("–", "-");
+        Matcher timeMatcher = Pattern.compile("(\\d{1,2}:\\d{2})").matcher(s);
+        List<String> foundTimes = new ArrayList<>();
+        while (timeMatcher.find()) {
+            foundTimes.add(timeMatcher.group(1));
+        }
+        if (foundTimes.size() >= 2) {
+            int st = parseMinutes(foundTimes.get(0), 7 * 60);
+            int et = parseMinutes(foundTimes.get(1), 12 * 60);
             if (et <= st) et += 24 * 60;
             return new int[]{st, et};
         }
-        if (s.contains("24h") || s.contains("24/24")) return new int[]{0, 24 * 60};
+        if (s.equals("ca_2h")) return new int[]{7 * 60, 9 * 60};
+        if (s.equals("ca_2h_2")) return new int[]{9 * 60 + 30, 11 * 60 + 30};
+        if (s.equals("ca_5h")) return new int[]{7 * 60, 12 * 60};
+        if (s.equals("ca_2h_3")) return new int[]{13 * 60 + 30, 15 * 60 + 30};
+        if (s.equals("ca_2h_4")) return new int[]{15 * 60 + 30, 17 * 60 + 30};
+        if (s.equals("ca_5h_2")) return new int[]{13 * 60, 18 * 60};
+        if (s.equals("ca_5h_3")) return new int[]{18 * 60, 23 * 60};
+        if (s.equals("ca_ngay")) return new int[]{7 * 60, 19 * 60};
+        if (s.equals("ca_dem")) return new int[]{19 * 60, 31 * 60};
+        if (s.contains("24h") || s.contains("24/24") || s.contains("trọn gói")) return new int[]{0, 24 * 60};
         if (s.contains("khuya") || s.contains("night") || s.contains("00:00") || s.contains("0h")) return new int[]{0, 5 * 60};
-        if (s.contains("đêm")) return new int[]{19 * 60, 31 * 60};
-        if (s.contains("tối") || s.contains("evening") || s.contains("ca_3")) return new int[]{18 * 60, 23 * 60};
-        if (s.contains("chiều") || s.contains("afternoon") || s.contains("ca_5h_2") || s.contains("ca_2")) return new int[]{13 * 60, 18 * 60};
+        if (s.contains("đêm") || s.contains("dem")) return new int[]{19 * 60, 31 * 60};
+        if (s.contains("ngày") && !s.contains("đêm")) return new int[]{7 * 60, 19 * 60};
+        if (s.contains("tối") || s.contains("toi") || s.contains("evening") || s.contains("ca_3")) return new int[]{18 * 60, 23 * 60};
+        if (s.contains("chiều") || s.contains("chieu") || s.contains("afternoon")) return new int[]{13 * 60, 18 * 60};
         return new int[]{7 * 60, 12 * 60};
     }
 
     // Kiểm tra xem điều dưỡng có bận vào ngày + khung giờ này không (Trả về lý do bận hoặc null nếu rảnh)
     public String getNurseBusyReason(String nurseId, String dateStr, String shiftSlotStr) {
+        return getNurseBusyReason(nurseId, dateStr, shiftSlotStr, null, null);
+    }
+
+    public String getNurseBusyReason(String nurseId, String dateStr, String shiftSlotStr, Long excludeAppointmentId) {
+        return getNurseBusyReason(nurseId, dateStr, shiftSlotStr, excludeAppointmentId, null);
+    }
+
+    public String getNurseBusyReason(String nurseId, String dateStr, String shiftSlotStr, Long excludeAppointmentId, String excludeCode) {
         if (nurseId == null || dateStr == null) return null;
         String nid = nurseId.trim().toLowerCase();
+        String cleanDate = dateStr.trim();
         int[] reqRange = resolveSlotMinutes(shiftSlotStr);
         int reqStart = reqRange[0];
         int reqEnd = reqRange[1];
 
-        // 1. Kiểm tra bảng Lịch Bận Cố Định Tuần (nurse_busy_schedules)
-        int dow = getDayOfWeekNumber(dateStr);
+        // 1. Kiem tra bang Lich Ban Co Dinh Tuan (nurse_busy_schedules)
+        int dow = getDayOfWeekNumber(cleanDate);
         List<NurseBusySchedule> busyList = busyScheduleRepository.findByNurseIdAndDayOfWeek(nid, dow);
         for (NurseBusySchedule b : busyList) {
             int bStart = parseMinutes(b.getStartTime(), 7 * 60);
             int bEnd = parseMinutes(b.getEndTime(), 12 * 60);
-            if ("ALL_SHIFT".equalsIgnoreCase(b.getBusyType())) {
+            if ("ALL_DAY".equalsIgnoreCase(b.getBusyType()) || "ALL_DAY".equalsIgnoreCase(b.getShiftSlot())) {
+                bStart = 0;
+                bEnd = 24 * 60;
+            } else if ("ALL_SHIFT".equalsIgnoreCase(b.getBusyType())) {
                 String slot = b.getShiftSlot() != null ? b.getShiftSlot().toUpperCase() : "";
                 if ("MORNING".equals(slot)) { bStart = 7 * 60; bEnd = 12 * 60; }
                 else if ("AFTERNOON".equals(slot)) { bStart = 13 * 60; bEnd = 18 * 60; }
@@ -151,41 +204,79 @@ public class NurseService {
             }
         }
 
-        // 2. Kiểm tra các Ca Trực Đã Xác Nhận (confirmed / in_progress)
+        // 2. Kiem tra tat ca cac Ca Truc trong SQL Server (Chi khoa lich neu da CONFIRMED, loai tru ca dang xu ly)
         List<Appointment> allAppts = appointmentRepository.findAll();
         for (Appointment apt : allAppts) {
-            if ("cancelled".equalsIgnoreCase(apt.getStatus()) || "rejected".equalsIgnoreCase(apt.getStatus()) || "pending".equalsIgnoreCase(apt.getStatus())) {
+            if (excludeAppointmentId != null && excludeAppointmentId.equals(apt.getId())) {
                 continue;
             }
-            String aptNurseId = (apt.getNurse() != null && apt.getNurse().getId() != null) ? apt.getNurse().getId().toLowerCase() : "";
+            if (excludeCode != null && !excludeCode.trim().isEmpty()) {
+                String cleanEx = excludeCode.replace("#", "").trim().toLowerCase();
+                String cleanApt = (apt.getCode() != null) ? apt.getCode().replace("#", "").trim().toLowerCase() : "";
+                String strId = String.valueOf(apt.getId());
+                if ((!cleanApt.isEmpty() && cleanEx.equalsIgnoreCase(cleanApt)) || cleanEx.equals(strId)) {
+                    continue;
+                }
+            }
+            String st = apt.getStatus() != null ? apt.getStatus().toLowerCase() : "";
+            // Chi khoa lich neu ca da xac nhan (confirmed, completed, in_progress). Bo qua ca nhap/pending/huy
+            if (st.contains("cancel") || st.contains("huy") || st.contains("da_huy") || st.contains("reject") || st.equals("pending")) {
+                continue;
+            }
+
+            String aptNurseId = (apt.getNurse() != null && apt.getNurse().getId() != null) ? apt.getNurse().getId().trim().toLowerCase() : "";
             String json = apt.getScheduleDaysJson();
 
-            if (json != null && json.contains(dateStr)) {
-                // Kiểm tra xem ngày này trong JSON có gán cho nurseId này không
+            // TH1: Co danh sach ngay chi tiet trong scheduleDaysJson
+            if (json != null && json.contains(cleanDate)) {
                 boolean assignedToThisNurseOnDate = false;
-                // Nếu trong JSON có gán riêng từng ngày
-                int idx = json.indexOf(dateStr);
-                if (idx >= 0) {
+                String daySlot = apt.getTimeSlot();
+
+                int idx = json.indexOf(cleanDate);
+                while (idx >= 0) {
                     int startBrace = Math.max(0, json.lastIndexOf('{', idx));
-                    int endBrace = json.indexOf('}', idx);
-                    if (endBrace < 0) endBrace = json.length();
-                    String dayObjStr = json.substring(startBrace, endBrace).toLowerCase();
-                    if (dayObjStr.contains("\"nurseid\":\"" + nid + "\"") || dayObjStr.contains("\"nurseid\": \"" + nid + "\"")) {
+                    int nextDateObj = json.indexOf("{\"day", idx + 1);
+                    if (nextDateObj < 0) nextDateObj = json.indexOf("{\"date", idx + 1);
+                    int endBrace = nextDateObj > 0 ? nextDateObj : json.length();
+                    String dayBlock = json.substring(startBrace, endBrace).toLowerCase();
+
+                    Matcher stm = Pattern.compile("\"status\"\\s*:\\s*\"([^\"]*)\"").matcher(dayBlock);
+                    String daySt = stm.find() ? stm.group(1).trim().toLowerCase() : "";
+                    if (daySt.contains("cancel") || daySt.contains("huy") || daySt.contains("reject")) {
+                        idx = json.indexOf(cleanDate, idx + cleanDate.length());
+                        continue;
+                    }
+
+                    Matcher nm = Pattern.compile("\"nurseid\"\\s*:\\s*\"([^\"]*)\"").matcher(dayBlock);
+                    String dayNurseId = nm.find() ? nm.group(1).trim().toLowerCase() : "";
+
+                    if (nid.equals(dayNurseId)) {
                         assignedToThisNurseOnDate = true;
-                    } else if (!dayObjStr.contains("\"nurseid\"") && nid.equals(aptNurseId)) {
+                    } else if (nid.equals(aptNurseId) && (dayNurseId.isEmpty() || "auto".equals(dayNurseId) || "none".equals(dayNurseId))) {
                         assignedToThisNurseOnDate = true;
                     }
+
+                    if (assignedToThisNurseOnDate) {
+                        Matcher sm = Pattern.compile("\"slot\"\\s*:\\s*\"([^\"]+)\"").matcher(dayBlock);
+                        if (sm.find()) daySlot = sm.group(1);
+                        break;
+                    }
+
+                    idx = json.indexOf(cleanDate, idx + cleanDate.length());
                 }
+
                 if (assignedToThisNurseOnDate) {
-                    int[] aptRange = resolveSlotMinutes(apt.getTimeSlot());
+                    int[] aptRange = resolveSlotMinutes(daySlot);
                     if (Math.max(reqStart, aptRange[0]) < Math.min(reqEnd, aptRange[1])) {
-                        return "Đang trực ca " + apt.getCode() + " (" + apt.getPatientName() + ")";
+                        return "Đã có ca trực #" + (apt.getCode() != null ? apt.getCode() : apt.getId()) + " (tài khoản khác đã đặt)";
                     }
                 }
-            } else if (dateStr.equals(apt.getAppointmentDate()) && nid.equals(aptNurseId)) {
+            }
+            // TH2: Ca truc don le 1 ngay appointmentDate
+            else if (cleanDate.equals(apt.getAppointmentDate()) && nid.equals(aptNurseId)) {
                 int[] aptRange = resolveSlotMinutes(apt.getTimeSlot());
                 if (Math.max(reqStart, aptRange[0]) < Math.min(reqEnd, aptRange[1])) {
-                    return "Đang trực ca " + apt.getCode() + " (" + apt.getPatientName() + ")";
+                    return "Đã có ca trực #" + (apt.getCode() != null ? apt.getCode() : apt.getId()) + " (tài khoản khác đã đặt)";
                 }
             }
         }
@@ -193,7 +284,11 @@ public class NurseService {
     }
 
     public boolean isNurseBusy(String nurseId, String dateStr, String shiftSlotStr) {
-        return getNurseBusyReason(nurseId, dateStr, shiftSlotStr) != null;
+        return getNurseBusyReason(nurseId, dateStr, shiftSlotStr, null) != null;
+    }
+
+    public boolean isNurseBusy(String nurseId, String dateStr, String shiftSlotStr, Long excludeAppointmentId) {
+        return getNurseBusyReason(nurseId, dateStr, shiftSlotStr, excludeAppointmentId) != null;
     }
 
     // THUẬT TOÁN ĐỀ XUẤT ĐIỀU DƯỠNG THÔNG MINH
@@ -221,14 +316,11 @@ public class NurseService {
             }
 
             boolean fullyAvailable = busyDates.isEmpty();
-            String matchBadge;
-            if (fullyAvailable) {
-                matchBadge = "🟢 Sẵn sàng (" + freeDates.size() + "/" + dates.size() + " buổi trống)";
-            } else if (freeDates.isEmpty()) {
-                matchBadge = "🔴 Bận khung giờ này (" + String.join(", ", busyDates) + ")";
-            } else {
-                matchBadge = "🟡 Rảnh " + freeDates.size() + "/" + dates.size() + " buổi (Bận: " + String.join(", ", busyDates) + ")";
+            // Nếu điều dưỡng đã bận / trùng lịch trong khung giờ khách chọn thì KHÔNG đề xuất vào danh sách
+            if (!fullyAvailable) {
+                continue;
             }
+            String matchBadge = "🟢 Sẵn sàng (" + freeDates.size() + "/" + dates.size() + " buổi trống)";
 
             boolean isSameDistrict = false;
             String proximityText = "TP. Đà Nẵng";
@@ -242,12 +334,27 @@ public class NurseService {
             result.add(new NurseMatchDto(nurse, fullyAvailable, dates.size(), freeDates.size(), busyDates, freeDates, matchBadge, isSameDistrict, proximityText));
         }
 
-        result.sort(Comparator
-                .comparing(NurseMatchDto::isFullyAvailable).reversed()
-                .thenComparing(NurseMatchDto::getFreeDatesCount).reversed()
-                .thenComparing(NurseMatchDto::isSameDistrict).reversed()
-                .thenComparing((NurseMatchDto m) -> m.getNurse().getRatingAvg() != null ? m.getNurse().getRatingAvg() : 0.0).reversed()
-        );
+        result.sort((a, b) -> {
+            // 1. Ưu tiên rảnh 100% các buổi
+            if (a.isFullyAvailable() != b.isFullyAvailable()) {
+                return a.isFullyAvailable() ? -1 : 1;
+            }
+
+            // 2. Ưu tiên cùng quận / gần địa bàn khách hàng
+            if (a.isSameDistrict() != b.isSameDistrict()) {
+                return a.isSameDistrict() ? -1 : 1;
+            }
+
+            // 3. Số buổi rảnh nhiều hơn
+            if (a.getFreeDatesCount() != b.getFreeDatesCount()) {
+                return Integer.compare(b.getFreeDatesCount(), a.getFreeDatesCount());
+            }
+
+            // 4. Điểm đánh giá sao cao hơn
+            double rA = a.getNurse().getRatingAvg() != null ? a.getNurse().getRatingAvg() : 5.0;
+            double rB = b.getNurse().getRatingAvg() != null ? b.getNurse().getRatingAvg() : 5.0;
+            return Double.compare(rB, rA);
+        });
 
         return result;
     }

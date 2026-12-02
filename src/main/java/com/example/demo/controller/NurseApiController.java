@@ -42,7 +42,9 @@ public class NurseApiController {
             @RequestParam String date,
             @RequestParam(required = false) String slot,
             @RequestParam(required = false) String timeSlot,
-            @RequestParam(required = false) String district) {
+            @RequestParam(required = false) String district,
+            @RequestParam(required = false) Long excludeAppointmentId,
+            @RequestParam(required = false) String excludeCode) {
         List<Nurse> allNurses = nurseService.getAllNurses();
         List<Map<String, Object>> list = new ArrayList<>();
         String effSlot = (slot != null && !slot.isBlank()) ? slot : timeSlot;
@@ -52,7 +54,7 @@ public class NurseApiController {
         }
 
         for (Nurse n : allNurses) {
-            String busyReason = nurseService.getNurseBusyReason(n.getId(), date, effSlot);
+            String busyReason = nurseService.getNurseBusyReason(n.getId(), date, effSlot, excludeAppointmentId, excludeCode);
             boolean available = (busyReason == null);
             boolean sameDist = !distClean.isEmpty() && n.getDistrict() != null && n.getDistrict().toLowerCase().contains(distClean);
 
@@ -115,6 +117,14 @@ public class NurseApiController {
     @GetMapping("/{id}")
     public ResponseEntity<Nurse> getNurseById(@PathVariable String id) {
         return nurseService.getNurseById(id)
+                .map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+    // Cập nhật thông tin hồ sơ & ảnh đại diện của điều dưỡng
+    @PostMapping("/{id}/update-profile")
+    public ResponseEntity<Nurse> updateNurseProfile(@PathVariable String id, @RequestBody Map<String, Object> payload) {
+        return nurseService.updateNurseProfile(id, payload)
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }

@@ -6,11 +6,13 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 @ControllerAdvice
 public class GlobalModelAdvice {
 
-    private final String buildVersion = String.valueOf(System.currentTimeMillis());
-
     @ModelAttribute("v")
     public String getVersion() {
-        return buildVersion;
+        return String.valueOf(System.currentTimeMillis());
+    }
+
+    @ModelAttribute("serverBootId")
+    public String getServerBootId() {
+        return AuthApiController.SERVER_BOOT_ID;
     }
 }
-

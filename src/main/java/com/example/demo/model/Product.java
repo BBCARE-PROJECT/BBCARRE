@@ -33,6 +33,9 @@ public class Product {
     @Column(length = 500)
     private String description; // Mô tả vắn tắt tính năng y tế của thiết bị
 
+    @Column(columnDefinition = "NVARCHAR(MAX)")
+    private String detailContent; // Nội dung chi tiết: Thông số kỹ thuật, hướng dẫn sử dụng, bảo hành, khử khuẩn
+
     public Product() {
     }
 
@@ -78,4 +81,7 @@ public class Product {
 
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
+
+    public String getDetailContent() { return detailContent; }
+    public void setDetailContent(String detailContent) { this.detailContent = detailContent; }
 }
