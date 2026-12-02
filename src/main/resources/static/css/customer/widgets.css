@@ -138,9 +138,20 @@
   overflow: hidden;
   animation: fadeInDown 0.25s ease;
   z-index: 10000;
+  transition: width 0.28s cubic-bezier(0.16, 1, 0.3, 1), height 0.28s cubic-bezier(0.16, 1, 0.3, 1), bottom 0.28s cubic-bezier(0.16, 1, 0.3, 1), right 0.28s cubic-bezier(0.16, 1, 0.3, 1), border-radius 0.28s cubic-bezier(0.16, 1, 0.3, 1);
 }
 .bbai-chat-window.open {
   display: flex;
+}
+.bbai-chat-window.expanded {
+  width: 860px;
+  max-width: calc(100vw - 36px);
+  height: 85vh;
+  max-height: 860px;
+  bottom: 24px;
+  right: 24px;
+  border-radius: 22px;
+  box-shadow: 0 30px 75px rgba(15, 23, 42, 0.42), 0 0 0 2px rgba(2, 132, 199, 0.28);
 }
 .bbai-chat-header {
   background: linear-gradient(135deg, #0284c7 0%, #1e40af 100%);
@@ -192,6 +203,35 @@
   font-size: 11px;
   color: #bae6fd;
 }
+.bbai-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.bbai-action-btn {
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  color: #ffffff;
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  line-height: 1;
+  padding: 0;
+}
+.bbai-action-btn:hover {
+  background: rgba(255, 255, 255, 0.32);
+  transform: translateY(-1px);
+}
+.bbai-action-btn.bbai-close-btn {
+  font-size: 16px;
+  font-weight: 700;
+}
 .bbai-close-btn {
   background: none;
   border: none;
@@ -202,6 +242,56 @@
   opacity: 0.85;
 }
 .bbai-close-btn:hover { opacity: 1; }
+
+/* Các thành phần bên trong khi ở chế độ PHÓNG TO */
+.bbai-chat-window.expanded .bbai-chat-body {
+  padding: 24px 28px;
+  gap: 16px;
+}
+.bbai-chat-window.expanded .bbai-bubble {
+  max-width: 86%;
+  font-size: 14.5px;
+  line-height: 1.65;
+  padding: 14px 20px;
+  border-radius: 16px;
+}
+.bbai-chat-window.expanded .bbai-chat-input-row {
+  padding: 14px 24px;
+  gap: 12px;
+}
+.bbai-chat-window.expanded #bbaiInputText {
+  height: 48px;
+  font-size: 15px;
+  padding: 0 18px;
+  border-radius: 12px;
+}
+.bbai-chat-window.expanded .bbai-send-btn {
+  width: 48px;
+  height: 48px;
+  font-size: 17px;
+  border-radius: 12px;
+}
+.bbai-chat-window.expanded .bbai-quick-prompts {
+  padding: 10px 24px 14px;
+  gap: 8px;
+}
+.bbai-chat-window.expanded .bbai-chip {
+  font-size: 12.5px;
+  padding: 7px 15px;
+  border-radius: 999px;
+}
+
+@media (max-width: 768px) {
+  .bbai-chat-window.expanded {
+    width: 100vw;
+    max-width: 100vw;
+    height: 100vh;
+    max-height: 100vh;
+    bottom: 0;
+    right: 0;
+    border-radius: 0;
+  }
+}
 
 .bbai-chat-body {
   flex: 1;

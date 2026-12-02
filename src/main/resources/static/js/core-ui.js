@@ -37,6 +37,10 @@ function switchTab(tabId, el) {
         const match = document.querySelector('.sidebar-link[onclick*="' + tabId + '"]');
         if (match) match.classList.add('active');
     }
+
+    if (tabId === 'tab-blogs-mgmt' && typeof loadAdminBlogsTable === 'function') {
+        loadAdminBlogsTable();
+    }
 }
 window.switchTab = switchTab;
 
@@ -65,19 +69,33 @@ function showToast(message, type = 'success') {
 }
 window.showToast = showToast;
 
-function logoutPortal() {
-    if (confirm('Bạn có chắc chắn muốn đăng xuất khỏi hệ thống?')) {
-        try {
+function logoutPortal(roleName) {
+    try {
+        fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+    } catch (e) {}
+    try {
+        const path = (window.location.pathname || '').toLowerCase();
+        if (path.includes('/nurse') || (roleName && String(roleName).toLowerCase().includes('điều dưỡng'))) {
+            sessionStorage.removeItem('bbcare_nurse_id');
+            sessionStorage.removeItem('bbcare_nurse_logged_in');
+            sessionStorage.removeItem('bbcare_nurse_name');
+            sessionStorage.removeItem('bbcare_nurse_email');
+            localStorage.removeItem('bbcare_nurse_id');
+        } else if (path.includes('/staff') || path.includes('/admin')) {
+            localStorage.removeItem('bbcare_staff_role');
+            localStorage.removeItem('bbcare_staff_name');
+            localStorage.removeItem('bbcare_staff_email');
+        } else {
             localStorage.removeItem('bbcare_role');
             localStorage.removeItem('bbcare_user_role');
             localStorage.removeItem('bbcare_logged_in');
+            localStorage.removeItem('bbcare_client_logged_in');
             localStorage.removeItem('bbcare_user_name');
             localStorage.removeItem('bbcare_user_email');
             localStorage.removeItem('bbcare_user_phone');
             localStorage.removeItem('bbcare_user_addr');
-            localStorage.removeItem('bbcare_nurse_id');
-        } catch(e) {}
-        window.location.href = '/login';
-    }
+        }
+    } catch(e) {}
+    window.location.href = '/login';
 }
 window.logoutPortal = logoutPortal;

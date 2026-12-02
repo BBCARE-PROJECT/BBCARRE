@@ -13,7 +13,9 @@
   padding: 16px !important;
   overflow-y: auto !important;
 }
-.modal-backdrop.open {
+.modal-backdrop.open,
+.modal-backdrop.active,
+.modal-backdrop[style*="display: flex"] {
   display: flex !important;
 }
 
@@ -199,49 +201,51 @@ body{font-size:16px}
 .wz-card>i{display:none}
 .wz-card.sel::after{content:'✓';font-family:inherit;font-weight:900;font-size:16px}
 
-/* ===== BẢNG ĐẶT CA PHÓNG TO HẾT CỠ, CHIỀU CAO SÁT MÉP, CHIỀU RỘNG CHỪA 2 BÊN VỪA ĐỦ CHO CÁC ICON ===== */
+/* ===== BẢNG ĐẶT CA NỀN TRẮNG, KHUNG GỌN VỪA VẶN ĐỠ CHOÁNG, HIỂN THỊ TRỌN 1 MÀN HÌNH ===== */
 .service-banner-section {
-  background: #25638b !important;
-  padding: 0 !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.15) !important;
-  min-height: calc(100vh - 105px) !important;
-  height: calc(100vh - 105px) !important;
+  background: #ffffff !important;
+  padding: 16px 0 24px !important;
+  border-bottom: 1px solid #e2e8f0 !important;
+  min-height: calc(100vh - 108px) !important;
+  height: auto !important;
   display: flex !important;
   flex-direction: column !important;
-  justify-content: stretch !important;
-  overflow: hidden !important;
+  justify-content: center !important;
+  overflow: visible !important;
+  box-sizing: border-box !important;
 }
 
 .service-banner-section > .container {
-  max-width: 100% !important;
-  width: 100% !important;
+  max-width: 1340px !important;
+  width: 93% !important;
   padding: 0 !important;
   margin: 0 auto !important;
   flex: 1 !important;
   display: flex !important;
   flex-direction: column !important;
-  justify-content: stretch !important;
-  height: 100% !important;
+  justify-content: center !important;
+  height: auto !important;
+  min-height: 0 !important;
 }
 
 .booking-hero-card {
-  max-width: calc(100% - 48px) !important;
-  width: calc(100% - 48px) !important;
+  max-width: 1340px !important;
+  width: 100% !important;
   margin: 0 auto !important;
-  min-height: calc(100vh - 105px) !important;
-  height: calc(100vh - 105px) !important;
-  max-height: calc(100vh - 105px) !important;
-  padding: 10px 24px 10px 24px !important;
+  min-height: calc(100vh - 152px) !important;
+  height: auto !important;
+  max-height: none !important;
+  padding: 20px 30px !important;
   background: #ffffff !important;
-  border: 1px solid #e2e8f0 !important;
+  border: 1.5px solid #cbd5e1 !important;
   border-radius: 16px !important;
-  box-shadow: 0 16px 40px -8px rgba(37, 99, 139, 0.35) !important;
+  box-shadow: 0 10px 30px -6px rgba(15, 23, 42, 0.08) !important;
   box-sizing: border-box !important;
   display: flex !important;
   flex-direction: column !important;
   justify-content: space-between !important;
   flex: 1 !important;
-  overflow: hidden !important;
+  overflow: visible !important;
 }
 
 .wz-layout {
@@ -256,8 +260,73 @@ body{font-size:16px}
 
 .wz-layout.has-summary {
   display: grid !important;
-  grid-template-columns: 1fr 380px !important;
-  gap: 16px !important;
+  grid-template-columns: 1fr 360px !important;
+  gap: 18px !important;
+  align-items: start !important;
+}
+
+.wz-summary {
+  position: relative !important;
+  top: 0 !important;
+  padding: 14px 16px !important;
+  border-radius: 16px !important;
+  border: 1.5px solid #e2e8f0 !important;
+  box-shadow: 0 6px 20px -4px rgba(15, 23, 42, 0.08) !important;
+  background: #ffffff !important;
+  box-sizing: border-box !important;
+  max-height: calc(100vh - 85px) !important;
+  overflow-y: auto !important;
+}
+
+.wz-summary::-webkit-scrollbar {
+  width: 5px;
+}
+
+.wz-summary::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 4px;
+}
+
+.wz-sr strong {
+  word-break: break-word;
+}
+
+.wz-summary h4 {
+  font-size: 14.5px !important;
+  margin: 0 0 8px 0 !important;
+  padding-bottom: 7px !important;
+}
+
+.wz-sr {
+  font-size: 12.5px !important;
+  padding: 4.5px 0 !important;
+  gap: 8px !important;
+  line-height: 1.3 !important;
+}
+
+.wz-price-breakdown {
+  margin-top: 8px !important;
+  padding: 8px 10px !important;
+  border-radius: 10px !important;
+}
+
+.wz-price-item {
+  font-size: 12px !important;
+  margin-bottom: 3px !important;
+  line-height: 1.3 !important;
+}
+
+.wz-total {
+  margin-top: 9px !important;
+  padding-top: 4px !important;
+}
+
+.wz-total span {
+  font-size: 12.5px !important;
+}
+
+.wz-total strong {
+  font-size: 18.5px !important;
 }
 
 .wz-main {
@@ -274,8 +343,7 @@ body{font-size:16px}
 .wz-panel {
   flex: 1 !important;
   min-height: 0 !important;
-  overflow-y: auto !important;
-  overflow-x: hidden !important;
+  overflow: visible !important;
   padding-right: 6px !important;
   display: flex !important;
   flex-direction: column !important;
@@ -2417,10 +2485,12 @@ body{font-size:16px}
 /* Bố cục 2 cột cân xứng tuyệt đối: Cột trái 410px + Cột phải Chat (Cùng cao 570px) */
 .s4-two-col-layout {
   display: flex;
-  gap: 24px;
+  gap: 20px;
   align-items: stretch;
   width: 100%;
-  min-height: 680px;
+  min-height: 0;
+  height: 100%;
+  flex: 1;
   box-sizing: border-box;
 }
 
@@ -2717,14 +2787,14 @@ body{font-size:16px}
 .s4-chat-box {
   background: #ffffff;
   border: 1px solid #e2e8f0;
-  border-radius: 20px;
+  border-radius: 18px;
   overflow: hidden;
-  box-shadow: 0 14px 35px -5px rgba(15, 23, 42, 0.08), 0 4px 12px rgba(15, 23, 42, 0.03);
+  box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.06), 0 4px 12px rgba(15, 23, 42, 0.03);
   display: flex;
   flex-direction: column;
   flex: 1;
   height: 100%;
-  min-height: 680px;
+  min-height: 360px;
 }
 
 /* Header riêng của Chat */
@@ -2828,10 +2898,10 @@ body{font-size:16px}
 /* Khu vực cuộn tin nhắn */
 .s4-chat-messages {
   flex: 1 1 0;
-  min-height: 520px;
+  min-height: 220px;
   max-height: none;
   overflow-y: auto;
-  padding: 22px 24px;
+  padding: 14px 18px;
   background: #f8fafc;
   display: flex;
   flex-direction: column;
@@ -3164,8 +3234,8 @@ body{font-size:16px}
   text-align: center;
 }
 .s5-qr-frame-melon {
-  width: 120px;
-  height: 120px;
+  width: 175px;
+  height: 175px;
   border: 1.5px solid #86efac;
   border-radius: 10px;
   padding: 3px;
@@ -4164,4 +4234,80 @@ body{font-size:16px}
   font-size: 24px;
   box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35);
   z-index: 2;
+}
+
+/* =========================================================
+   POPUP HOVER NHỎ GỌN KHI DI CHUỘT VÀO NGÀY TRÊN LỊCH
+   (HIỂN THỊ NGÀY, KHUNG GIỜ & TÊN ĐIỀU DƯỠNG)
+========================================================= */
+.cal-hover-popup {
+  display: none;
+  position: absolute;
+  bottom: calc(100% + 8px);
+  min-width: 215px;
+  max-width: 265px;
+  background: #ffffff;
+  border: 1.5px solid #0284c7;
+  border-radius: 10px;
+  padding: 8px 11px;
+  box-shadow: 0 10px 25px -4px rgba(15, 23, 42, 0.22);
+  z-index: 99999;
+  text-align: left;
+  pointer-events: none;
+  white-space: normal;
+}
+
+.cal-hover-popup::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border-width: 6px;
+  border-style: solid;
+  border-color: #0284c7 transparent transparent transparent;
+}
+
+.tw-pcal-cell:hover,
+.tw-week-card:hover {
+  z-index: 9999 !important;
+}
+
+.tw-pcal-cell:hover .cal-hover-popup,
+.tw-week-card:hover .cal-hover-popup {
+  display: block !important;
+  animation: fadeInCalPopup 0.15s ease-out;
+}
+
+@keyframes fadeInCalPopup {
+  from { opacity: 0; margin-bottom: -4px; }
+  to { opacity: 1; margin-bottom: 0; }
+}
+
+.wz-patient-check-box:hover {
+  border-color: #38bdf8 !important;
+  background: #f8fafc !important;
+}
+.wz-patient-check-box.sel:hover {
+  border-color: #0284c7 !important;
+  background: #f0f9ff !important;
+}
+
+.cal-hover-popup.is-below {
+  bottom: auto !important;
+  top: calc(100% + 7px) !important;
+}
+.cal-hover-popup.is-below::after {
+  top: auto !important;
+  bottom: 100% !important;
+  border-color: transparent transparent #0284c7 transparent !important;
+}
+.cal-hover-popup.align-left::after {
+  left: 20px !important;
+  transform: none !important;
+}
+.cal-hover-popup.align-right::after {
+  left: auto !important;
+  right: 20px !important;
+  transform: none !important;
 }
